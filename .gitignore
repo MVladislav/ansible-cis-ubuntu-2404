@@ -24,6 +24,7 @@
 # ADD more
 !.ansible-lint
 !requirements.txt
+!requirements-dev.txt
 !requirements.yml
 
 !defaults/
@@ -41,8 +42,7 @@
 !templates/
 !templates/**
 !tests/
-tests/*
-!tests/inventory
+!tests/**
 !vars/
 !vars/**
 

@@ -20,7 +20,7 @@ Please delete options that are not relevant.
 
 Please describe the tests that you ran to verify your changes:
 
-- [ ] `pre-commit run --all-files`
+- [ ] `prek run --all-files`
 - [ ] `ansible-lint`
 - [ ] `molecule test -s ubuntu2404` (and which scenario if not the default)
 

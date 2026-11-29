@@ -7,23 +7,27 @@ Thanks for taking the time to contribute to this role.
 An Ansible role that applies the hardening recommendations of the
 **CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0** to Ubuntu 24.04 hosts.
 
-## Setup
+## Development setup
 
-1. Fork and clone the repository.
-2. Install the dev dependencies:
+Use the Python version listed in this repository's CI workflow. Keep tools and
+project dependencies inside a virtual environment; this avoids system Python
+installation restrictions.
 
-   ```bash
-   python3 -m pip install -r requirements.txt
-   ansible-galaxy collection install -r requirements.yml
-   ```
-
-3. Install the pre-commit hooks:
-
-   ```bash
-   pre-commit install
-   ```
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
+python3 -m pip install -r requirements-dev.txt
+uv pip install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml
+prek install
+```
 
 ## Testing
+
+A `default` alias points to this role's newest supported Ubuntu scenario. Bare
+`molecule test` runs that scenario; pass `-s <scenario>` to choose another. CI
+runs every supported scenario.
 
 Run the full molecule scenario (Docker based, Ubuntu 24.04):
 
@@ -34,11 +38,11 @@ molecule test -s ubuntu2404
 Run only the linters:
 
 ```bash
-pre-commit run --all-files
+prek run --all-files
 ansible-lint
 ```
 
-CI runs both on every pull request.
+CI runs the lint and Molecule checks on every pull request targeting `main`.
 
 ## Rule conventions
 

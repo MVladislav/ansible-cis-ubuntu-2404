@@ -1,6 +1,6 @@
 # CIS - Ubuntu 24.04
 
-[![Ansible Lint](https://github.com/MVladislav/ansible-cis-ubuntu-2404/actions/workflows/ansible-lint.yml/badge.svg)](https://github.com/MVladislav/ansible-cis-ubuntu-2404/actions/workflows/ansible-lint.yml)
+[![Quality checks](https://github.com/MVladislav/ansible-cis-ubuntu-2404/actions/workflows/quality.yml/badge.svg)](https://github.com/MVladislav/ansible-cis-ubuntu-2404/actions/workflows/quality.yml)
 [![Ansible Molecule Test](https://github.com/MVladislav/ansible-cis-ubuntu-2404/actions/workflows/ci.yml/badge.svg)](https://github.com/MVladislav/ansible-cis-ubuntu-2404/actions/workflows/ci.yml)
 
 - [CIS - Ubuntu 24.04](#cis---ubuntu-2404)
@@ -30,9 +30,11 @@ While this role can help mitigate common security risks, it is essential to tail
 
 Based on **[CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0](https://downloads.cisecurity.org/#/)**.
 
-Tested with:
+Molecule CI scenarios:
 
 - Ubuntu 24.04
+
+CI runs each listed scenario. Run these scenarios locally before applying role changes to real hosts.
 
 ## Disclaimer
 
@@ -68,17 +70,16 @@ Before using this role, ensure that your system meets the following requirements
 - Ansible >= 2.16
 - SSH access to the target machine.
 
-Install required tools and libraries:
+Install the pinned controller and test dependencies in an isolated virtual
+environment, then install the required Galaxy collections:
 
 ```sh
-$sudo apt install python3 python3-pip sshpass
-$python3 -m pip install ansible ansible-lint yamllint --break-system-packages
-```
-
-For run **tests** with **molecule**, you need also to **install**:
-
-```sh
-$python3 -m pip install molecule molecule-plugins[docker] --break-system-packages
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
+python3 -m pip install -r requirements-dev.txt
+uv pip install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml
 ```
 
 ## Role Variables
@@ -305,7 +306,7 @@ cis_ubuntu2404_rule_7_2_8: true
 
 ## Dependencies
 
-Developed and testes with Ansible 2.16
+Requires Ansible Core 2.16 or newer. Development dependencies are pinned in `requirements.txt`.
 
 ## Example Playbook
 
@@ -808,7 +809,7 @@ For more specific description see the **CIS pdf** file, section **Profile Defini
 
 ## License
 
-MIT
+MIT. See [LICENCE](LICENCE).
 
 ---
 

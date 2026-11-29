@@ -1,10 +1,54 @@
 ---
-# This is an example playbook to execute Ansible tests.
+# Smoke tests: verify that the role actually remediated the CIS violations
+# introduced in prepare.yml, using rules that are enabled by default.
 
 - name: Verify
   hosts: all
   gather_facts: false
   tasks:
-    - name: Example assertion
+    - name: "VERIFY | 1.1.1.1 | read /etc/modprobe.d/cis.conf"
+      ansible.builtin.slurp:
+        src: /etc/modprobe.d/cis.conf
+      register: cis_ubuntu2404_modprobe_conf
+
+    - name: "VERIFY | 1.1.1.1 | assert cramfs kernel module is disabled"
       ansible.builtin.assert:
-        that: true
+        that:
+          - "'install cramfs /bin/false' in (cis_ubuntu2404_modprobe_conf.content | b64decode)"
+
+    - name: "VERIFY | 5.1.1 | stat /etc/ssh/sshd_config"
+      ansible.builtin.stat:
+        path: /etc/ssh/sshd_config
+      register: cis_ubuntu2404_sshd_config
+
+    - name: "VERIFY | 5.1.1 | assert permissions on /etc/ssh/sshd_config"
+      ansible.builtin.assert:
+        that:
+          - cis_ubuntu2404_sshd_config.stat.exists
+          - cis_ubuntu2404_sshd_config.stat.mode == "0600"
+
+    - name: "VERIFY | 5.4.3.2 | read /etc/profile.d/99-tmout.sh"
+      ansible.builtin.slurp:
+        src: /etc/profile.d/99-tmout.sh
+      register: cis_ubuntu2404_tmout
+
+    - name: "VERIFY | 5.4.3.2 | read /etc/profile.d/10-test-tmout.sh"
+      ansible.builtin.slurp:
+        src: /etc/profile.d/10-test-tmout.sh
+      register: cis_ubuntu2404_test_tmout
+
+    - name: "VERIFY | 5.4.3.2 | assert default user shell timeout is configured"
+      ansible.builtin.assert:
+        that:
+          - "'typeset -xr TMOUT=900' in (cis_ubuntu2404_tmout.content | b64decode)"
+          - "'TMOUT' not in (cis_ubuntu2404_test_tmout.content | b64decode)"
+
+    - name: "VERIFY | 7.2.1 | read /etc/passwd"
+      ansible.builtin.slurp:
+        src: /etc/passwd
+      register: cis_ubuntu2404_passwd
+
+    - name: "VERIFY | 7.2.1 | assert accounts in /etc/passwd use shadowed passwords"
+      ansible.builtin.assert:
+        that:
+          - "'ubuntu:x:' in (cis_ubuntu2404_passwd.content | b64decode)"

@@ -1,4 +1,6 @@
 ---
+roles: []
+
 collections:
   - name: ansible.posix
     version: 2.2.2

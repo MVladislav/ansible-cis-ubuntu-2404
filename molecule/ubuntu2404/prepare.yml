@@ -35,6 +35,14 @@
 
     - name: "PREPARE | Setup CIS violation scenarios"
       block:
+        - name: "PREPARE | 5.4.3.2 | add TMOUT line to a profile.d script"
+          ansible.builtin.lineinfile:
+            path: /etc/profile.d/10-test-tmout.sh
+            line: "export TMOUT=600"
+            state: present
+            create: true
+            mode: "0644"
+
         - name: "PREPARE | 7.1.9 | create world-writable test file"
           ansible.builtin.file:
             path: /abc
