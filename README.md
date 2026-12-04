@@ -123,6 +123,9 @@ cis_ubuntu2404_rule_5_1_24_ssh_pub_key: "<ADD_PUB_KEY>"
 # Set for auditd inside auditd.conf the key for 'log_file' to be save in upcoming configurations
 # 'true' by default.
 cis_ubuntu2404_rule_6_2_4_0: true
+
+# Fix dconf system databases permissions
+cis_ubuntu2404_rule_1_7_11: true
 ```
 
 ### Variables which are recommended by CIS, but disable in this role by default

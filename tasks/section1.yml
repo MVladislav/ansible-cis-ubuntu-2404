@@ -1278,3 +1278,29 @@
     - rule_1_7
     - server_l1
     - workstation_l1
+
+- name: "SECTION1 | 1.7.11 | EXTENDED | fix dconf system databases"
+  when:
+    - cis_ubuntu2404_allow_gdm_gui | bool
+    - cis_ubuntu2404_rule_1_7_11
+  tags:
+    - rule_1_7_11
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION1 | 1.7.11 | EXTENDED | fix dconf system databases | find dconf db"
+      ansible.builtin.find:
+        paths: /etc/dconf/db
+        recurse: false
+        file_type: file
+      register: cis_ubuntu2404_dconf_databases
+      changed_when: false
+    - name: "SECTION1 | 1.7.11 | EXTENDED | fix dconf system databases | ensure dconf db is readable"
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ cis_ubuntu2404_dconf_databases.files | default([]) }}"
+      loop_control:
+        label: "{{ item.path }}"
