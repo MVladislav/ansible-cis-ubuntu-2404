@@ -1,0 +1,7 @@
+{{ ansible_managed | comment }}
+
+{% for server in cis_ubuntu2404_time_synchronization_time_server %}
+{% if server.uri is defined %}
+server {{ server.uri }} {{ server.config | default("iburst") }}
+{% endif %}
+{% endfor %}

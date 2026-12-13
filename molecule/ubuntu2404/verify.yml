@@ -1,54 +1,588 @@
 ---
-# Smoke tests: verify that the role actually remediated the CIS violations
-# introduced in prepare.yml, using rules that are enabled by default.
+# Smoke tests: prove that the role actually set the intended lines in the
+# managed files, not only that a second run is idempotent.
+#
+# - SSH is checked with `sshd -T`: OpenSSH itself parses the file and reports
+#   the effective value, so a broken regexp, a duplicate or an invalid option
+#   fails here.
+# - rsyslog and chrony are checked with their own config parsers.
+# - The remaining files are checked with the tables below. When a control
+#   starts managing a new line, extend the matching table entry.
 
 - name: Verify
   hosts: all
   gather_facts: false
+  vars_files:
+    - ../../defaults/main.yml
+  vars:
+    # ---- sshd effective settings (`sshd -T` output keys are lowercase) ----
+    # Expected values are CIS literals, not the role defaults, so a wrong
+    # default cannot make the test pass on its own. Site-specific values
+    # (port, address family, auth methods) come from defaults on purpose.
+    cis_verify_sshd_settings:
+      - key: port
+        value: "{{ cis_ubuntu2404_ssh_port }}"
+      - key: addressfamily
+        value: "{{ cis_ubuntu2404_ssh_address_family }}"
+      - key: permitrootlogin
+        value: "no"
+      - key: passwordauthentication
+        value: "no"
+      - key: kbdinteractiveauthentication
+        value: "no"
+      - key: permituserrc
+        value: "no"
+      - key: pubkeyauthentication
+        value: "yes"
+      - key: permitemptypasswords
+        value: "no"
+      - key: hostbasedauthentication
+        value: "no"
+      - key: ignorerhosts
+        value: "yes"
+      - key: usepam
+        value: "yes"
+      - key: x11forwarding
+        value: "no"
+      - key: allowtcpforwarding
+        value: "no"
+      - key: allowagentforwarding
+        value: "no"
+      - key: maxstartups
+        value: "10:30:60"
+      - key: loglevel
+        value: "VERBOSE"
+      - key: disableforwarding
+        value: "yes"
+      - key: gssapiauthentication
+        value: "no"
+      - key: permituserenvironment
+        value: "no"
+      - key: banner
+        value: /etc/issue.net
+      - key: authenticationmethods
+        value: "{{ cis_ubuntu2404_ssh_authentication_methods }}"
+    # CIS upper bounds: the effective value must be at most the given number.
+    cis_verify_sshd_max:
+      - key: maxauthtries
+        value: 4
+      - key: maxsessions
+        value: 10
+      - key: logingracetime
+        value: 60
+      - key: clientaliveinterval
+        value: 15
+      - key: clientalivecountmax
+        value: 3
+    # Lists are checked as a subset because sshd may expand aliases.
+    cis_verify_sshd_lists:
+      - key: ciphers
+        algorithms: "{{ cis_ubuntu2404_ssh_ciphers }}"
+      - key: kexalgorithms
+        algorithms: "{{ cis_ubuntu2404_ssh_kex_algorithms }}"
+      - key: macs
+        algorithms: "{{ cis_ubuntu2404_ssh_macs }}"
+    # Every managed key must exist exactly once in sshd_config.
+    cis_verify_sshd_single_keys:
+      - Port
+      - AddressFamily
+      - PermitRootLogin
+      - MaxAuthTries
+      - PasswordAuthentication
+      - KbdInteractiveAuthentication
+      - PermitUserRC
+      - PubkeyAuthentication
+      - PermitEmptyPasswords
+      - HostbasedAuthentication
+      - IgnoreRhosts
+      - UsePAM
+      - X11Forwarding
+      - AllowTcpForwarding
+      - AllowAgentForwarding
+      - MaxSessions
+      - MaxStartups
+      - LoginGraceTime
+      - LogLevel
+      - ClientAliveInterval
+      - ClientAliveCountMax
+      - DisableForwarding
+      - GSSAPIAuthentication
+      - PermitUserEnvironment
+      - Banner
+      - AuthenticationMethods
+      - Ciphers
+      - KexAlgorithms
+      - MACs
+    # ---- sysctl: file line and value ----
+    cis_verify_sysctl:
+      kernel.randomize_va_space: "2"
+      kernel.yama.ptrace_scope: "{{ cis_ubuntu2404_sysctl_kernel_yama_ptrace_scope }}"
+      fs.suid_dumpable: "0"
+      net.ipv6.conf.all.disable_ipv6: "0"
+      net.ipv6.conf.default.disable_ipv6: "0"
+      net.ipv6.conf.lo.disable_ipv6: "0"
+      net.ipv4.ip_forward: "0"
+      net.ipv6.conf.all.forwarding: "0"
+      net.ipv4.conf.all.send_redirects: "0"
+      net.ipv4.conf.default.send_redirects: "0"
+      net.ipv4.icmp_ignore_bogus_error_responses: "1"
+      net.ipv4.icmp_echo_ignore_broadcasts: "1"
+      net.ipv4.conf.all.accept_redirects: "0"
+      net.ipv4.conf.default.accept_redirects: "0"
+      net.ipv6.conf.all.accept_redirects: "0"
+      net.ipv6.conf.default.accept_redirects: "0"
+      net.ipv4.conf.all.secure_redirects: "0"
+      net.ipv4.conf.default.secure_redirects: "0"
+      net.ipv4.conf.all.rp_filter: "1"
+      net.ipv4.conf.default.rp_filter: "1"
+      net.ipv4.conf.all.accept_source_route: "0"
+      net.ipv4.conf.default.accept_source_route: "0"
+      net.ipv6.conf.all.accept_source_route: "0"
+      net.ipv6.conf.default.accept_source_route: "0"
+      net.ipv4.conf.all.log_martians: "1"
+      net.ipv4.conf.default.log_martians: "1"
+      net.ipv4.tcp_syncookies: "1"
+      net.ipv6.conf.all.accept_ra: "0"
+      net.ipv6.conf.default.accept_ra: "0"
+    # ---- kernel modules blocked in /etc/modprobe.d/cis.conf ----
+    cis_verify_blocked_modules:
+      - cramfs
+      - dccp
+      - freevxfs
+      - hfs
+      - hfsplus
+      - jffs2
+      - overlay
+      - rds
+      - sctp
+      - squashfs
+      - tipc
+      - udf
+      - usb-storage
+    # ---- expected lines per managed file ----
+    cis_verify_files:
+      - path: /etc/systemd/journald.conf
+        exactly_once:
+          - '^\[Journal\]$'
+          - "^SystemMaxUse=4G$"
+          - "^SystemKeepFree=8G$"
+          - "^RuntimeMaxUse=256M$"
+          - "^RuntimeKeepFree=512M$"
+          - "^MaxFileSec=1month$"
+          - "^ForwardToSyslog=yes$"
+      - path: /etc/audit/auditd.conf
+        exactly_once:
+          - "^max_log_file = 8$"
+          - "^max_log_file_action = keep_logs$"
+          - "^disk_full_action = halt$"
+          - "^disk_error_action = halt$"
+          - "^space_left_action = email$"
+          - "^admin_space_left_action = single$"
+          - '^log_file = /var/log/audit/audit\.log$'
+          - "^log_group = adm$"
+      - path: /etc/login.defs
+        exactly_once:
+          - "^PASS_MAX_DAYS 730$"
+          - "^PASS_MIN_DAYS 1$"
+          - "^PASS_WARN_AGE 7$"
+          - "^ENCRYPT_METHOD YESCRYPT$"
+          - "^UMASK 0027$"
+      - path: /etc/default/useradd
+        exactly_once:
+          - "^INACTIVE=45$"
+      - path: /etc/security/pwquality.conf
+        exactly_once:
+          - "^difok = 2$"
+          - "^minlen = 8$"
+          - "^maxrepeat = 3$"
+          - "^maxsequence = 3$"
+          - "^# dictcheck = 1$"
+          - "^# enforcing = 1$"
+          - "^enforce_for_root$"
+          - "^minclass = 3$"
+          - "^dcredit = -1$"
+          - "^ucredit = -1$"
+          - "^lcredit = -1$"
+          - "^ocredit = -1$"
+      - path: /etc/security/faillock.conf
+        exactly_once:
+          - "^deny = 5$"
+          - "^unlock_time = 900$"
+          - "^root_unlock_time = 900$"
+          - "^even_deny_root$"
+      - path: /etc/profile.d/99-tmout.sh
+        exactly_once:
+          - "^typeset -xr TMOUT=900$"
+      - path: /etc/profile.d/99-umask.sh
+        exactly_once:
+          - "^umask 0027$"
+      - path: /etc/profile
+        absent:
+          - '^\s*(#\s*)?umask\s+\d+'
+          - '^\s*(#\s*)?((readonly|export|typeset).*TMOUT|TMOUT\s*=)'
+      - path: /etc/bash.bashrc
+        absent:
+          - '^\s*(#\s*)?umask\s+\d+'
+          - '^\s*(#\s*)?((readonly|export|typeset).*TMOUT|TMOUT\s*=)'
+      - path: /etc/cron.allow
+        exactly_once:
+          - "^root$"
+      - path: /etc/at.allow
+        exactly_once:
+          - "^root$"
+      - path: /etc/shells
+        absent:
+          - ".*nologin.*"
+      - path: /etc/sudoers
+        exactly_once:
+          - "^Defaults use_pty$"
+          - '^Defaults logfile="/var/log/sudo\.log"$'
+          - "^Defaults env_reset, timestamp_timeout=15$"
+        absent:
+          - '^\s*[^#].*NOPASSWD'
+          - '^\s*[^#].*!authenticate'
+      - path: /etc/chrony/chrony.conf
+        exactly_once:
+          - "^sourcedir /run/chrony-dhcp$"
+          - '^sourcedir /etc/chrony/sources\.d$'
+          - '^keyfile /etc/chrony/chrony\.keys$'
+          - '^driftfile /var/lib/chrony/chrony\.drift$'
+          - "^ntsdumpdir /var/lib/chrony$"
+          - "^log tracking measurements statistics$"
+          - "^logdir /var/log/chrony$"
+          - '^maxupdateskew 100\.0$'
+          - "^rtcsync$"
+          - "^makestep 1 3$"
+          - "^leapsectz right/UTC$"
+          - '^confdir /etc/chrony/conf\.d$'
+          - "^user _chrony$"
+          - "^dumponexit$"
+          - "^dumpdir /var/lib/chrony$"
+          - '^logchange 0\.5$'
+        absent:
+          - "^leapsecmode "
+          - "^maxdistance "
+          - "^(server|pool) "
+      - path: /etc/chrony/sources.d/cis-ubuntu2404.sources
+        exactly_once:
+          - '^server time\.cloudflare\.com iburst$'
+          - '^server ntp\.ubuntu\.com iburst$'
+      - path: /etc/rsyslog.conf
+        exactly_once:
+          - '^\$FileCreateMode 0640$'
+      - path: /etc/rsyslog.d/60-rsyslog.conf
+        exactly_once:
+          - '^mail\.info\s+-\/var/log/mail\.info$'
+          - '^mail\.warn\s+-\/var/log/mail\.warn$'
+          - '^cron\.\*\s+\/var/log/cron\.log$'
+          - '^\*\.=warning;\*\.=err\s+-\/var/log/warn$'
+          - '^\*\.crit\s+\/var/log/warn$'
+          - '^local0,local1\.\*\s+-\/var/log/localmessages$'
+          - '^local2,local3\.\*\s+-\/var/log/localmessages$'
+          - '^local4,local5\.\*\s+-\/var/log/localmessages$'
+          - '^local6,local7\.\*\s+-\/var/log/localmessages$'
+        absent:
+          - '^auth,authpriv\.\*'
+          - '^mail\.\*'
+          - '^kern\.\*'
+          - '^\*\.emerg'
+      - path: /etc/logrotate.conf
+        exactly_once:
+          - "^weekly$"
+          - "^su root adm$"
+          - "^rotate 4$"
+          - "^create$"
+          - '^include /etc/logrotate\.d$'
+      - path: /etc/modprobe.d/cis.conf
+        exactly_once: "{{ cis_verify_blocked_modules | map('regex_replace', '^(.*)$', '^install \\1 /bin/false$') | list
+          + cis_verify_blocked_modules | map('regex_replace', '^(.*)$', '^blacklist \\1$') | list }}"
+      - path: /etc/default/grub
+        exactly_once:
+          - '^GRUB_CMDLINE_LINUX="[^"]*apparmor=1'
+          - '^GRUB_CMDLINE_LINUX="[^"]*security=apparmor'
+          - '^GRUB_CMDLINE_LINUX="[^"]*audit=1'
+          - '^GRUB_CMDLINE_LINUX="[^"]*audit_backlog_limit=8192'
+          - '^GRUB_CMDLINE_LINUX="[^"]*ipv6\.disable=0'
+      - path: /etc/security/limits.d/60-limits.conf
+        exactly_once:
+          - '^\*\s+hard\s+core\s+0$'
+      - path: /etc/systemd/coredump.conf
+        exactly_once:
+          - "^Storage=none$"
+          - "^ProcessSizeMax=0$"
+      - path: /etc/issue
+        exactly_once:
+          - "^{{ cis_ubuntu2404_warning_banner | regex_escape }}$"
+      - path: /etc/issue.net
+        exactly_once:
+          - "^{{ cis_ubuntu2404_warning_banner | regex_escape }}$"
+      - path: /etc/motd
+        exactly_once:
+          - "^{{ cis_ubuntu2404_warning_banner | regex_escape }}$"
+      - path: /etc/systemd/system/tmp.mount
+        exactly_once:
+          - "^Options=defaults,rw,relatime,size=2G,nodev,nosuid,noexec$"
+      - path: /etc/tmpfiles.d/systemd.conf
+        exactly_once:
+          - "^d /run/user 0755 root root -$"
+          - "^z /run/log/journal 2755 root systemd-journal - -$"
+          - "^z /var/log/journal 2755 root systemd-journal - -$"
+          - "^z /var/log/journal/%m 2755 root systemd-journal - -$"
+          - '^z /var/log/journal/%m/system\.journal 0640 root systemd-journal - -$'
+          - "^d /var/lib/systemd 0755 root root -$"
+          - "^d /var/lib/private 0700 root root -$"
+        absent:
+          - '^# /usr/lib/tmpfiles\.d/systemd\.conf$'
+          - '^# /etc/tmpfiles\.d/systemd\.conf$'
+      - path: /usr/share/pam-configs/pwhistory
+        exactly_once:
+          - '^\s+requisite\s+pam_pwhistory\.so remember=24 enforce_for_root use_authtok$'
+      - path: /usr/share/pam-configs/unix
+        exactly_once:
+          - '^\s+\[success=end default=ignore\]\s+pam_unix\.so obscure use_authtok try_first_pass yescrypt$'
+      - path: /etc/pam.d/common-password
+        at_least_once:
+          - '.*pam_pwquality\.so.*'
+          - '.*pam_pwhistory\.so.*'
+          - '.*pam_unix\.so.*yescrypt.*'
+      - path: /etc/pam.d/common-auth
+        at_least_once:
+          - '.*pam_faillock\.so.*'
+      - path: /etc/pam.d/common-account
+        at_least_once:
+          - '.*pam_faillock\.so.*'
+      - path: /etc/pam.d/su
+        exactly_once:
+          - '^auth\s+required\s+pam_wheel\.so\s+use_uid\s+group=sugroup$'
   tasks:
-    - name: "VERIFY | 1.1.1.1 | read /etc/modprobe.d/cis.conf"
-      ansible.builtin.slurp:
-        src: /etc/modprobe.d/cis.conf
-      register: cis_ubuntu2404_modprobe_conf
+    # ------------------------------------------------------------------------
+    # Commands that validate a complete configuration with its own parser.
+    - name: "VERIFY | ssh | ensure privilege separation directory exists"
+      ansible.builtin.file:
+        path: /run/sshd
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
 
-    - name: "VERIFY | 1.1.1.1 | assert cramfs kernel module is disabled"
+    - name: "VERIFY | ssh | parse sshd_config with OpenSSH"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: cis_verify_sshd_effective
+      changed_when: false
+
+    - name: "VERIFY | ssh | build effective settings map"
+      ansible.builtin.set_fact:
+        cis_verify_sshd_map: "{{ dict(cis_verify_sshd_effective.stdout_lines | map('split', ' ', 1) | list) }}"
+
+    - name: "VERIFY | ssh | assert effective scalar settings"
       ansible.builtin.assert:
         that:
-          - "'install cramfs /bin/false' in (cis_ubuntu2404_modprobe_conf.content | b64decode)"
+          - cis_verify_sshd_map[item.key] == (item.value | string)
+        fail_msg: "sshd: {{ item.key }} is '{{ cis_verify_sshd_map[item.key] | default('missing') }}', expected '{{ item.value }}'"
+      loop: "{{ cis_verify_sshd_settings }}"
+      loop_control:
+        label: "{{ item.key }}"
 
-    - name: "VERIFY | 5.1.1 | stat /etc/ssh/sshd_config"
+    - name: "VERIFY | ssh | assert numeric upper bounds"
+      ansible.builtin.assert:
+        that:
+          - cis_verify_sshd_map[item.key] | int <= item.value
+        fail_msg: "sshd: {{ item.key }} is '{{ cis_verify_sshd_map[item.key] | default('missing') }}', expected <= {{ item.value }}"
+      loop: "{{ cis_verify_sshd_max }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: "VERIFY | ssh | assert effective algorithm lists"
+      ansible.builtin.assert:
+        that:
+          - item.algorithms | difference(cis_verify_sshd_map[item.key] | regex_findall('[^,]+')) | length == 0
+        fail_msg: "sshd: {{ item.key }} is missing {{ item.algorithms | difference(cis_verify_sshd_map[item.key] | regex_findall('[^,]+')) }}"
+      loop: "{{ cis_verify_sshd_lists }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: "VERIFY | ssh | slurp sshd_config"
+      ansible.builtin.slurp:
+        src: /etc/ssh/sshd_config
+      register: cis_verify_sshd_config
+
+    - name: "VERIFY | ssh | assert each managed key is set exactly once"
+      ansible.builtin.assert:
+        that:
+          - >-
+            (cis_verify_sshd_config.content | b64decode).splitlines()
+            | select('match', '^' ~ (item | regex_escape) ~ '\s') | list | length == 1
+        fail_msg: "sshd_config: '{{ item }}' is not set exactly once"
+      loop: "{{ cis_verify_sshd_single_keys }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: "VERIFY | ssh | assert no ListenAddress is left"
+      ansible.builtin.assert:
+        that:
+          - >-
+            (cis_verify_sshd_config.content | b64decode).splitlines()
+            | select('match', '^\s*ListenAddress\s') | list | length == 0
+        fail_msg: sshd_config still contains a ListenAddress line
+
+    - name: "VERIFY | rsyslog | parse rsyslog.conf with rsyslog"
+      ansible.builtin.command: /usr/sbin/rsyslogd -N1 -f /etc/rsyslog.conf
+      changed_when: false
+      register: cis_verify_rsyslog
+
+    - name: "VERIFY | chrony | parse chrony.conf with chronyd"
+      ansible.builtin.command: /usr/sbin/chronyd -p
+      changed_when: false
+      register: cis_verify_chrony
+
+    - name: "VERIFY | sudo | validate sudoers files"
+      ansible.builtin.command: /usr/sbin/visudo -c
+      changed_when: false
+      register: cis_verify_sudoers
+
+    - name: "VERIFY | audit | collect rule files"
+      ansible.builtin.find:
+        paths: /etc/audit/rules.d
+        patterns: "*.rules"
+        file_type: file
+      register: cis_verify_audit_rule_files
+
+    - name: "VERIFY | audit | assert the 19 CIS rule files exist"
+      ansible.builtin.assert:
+        that:
+          - >-
+            cis_verify_audit_rule_files.files | map(attribute='path') | map('basename')
+            | select('match', '^cis_6_2_3_\d+\.rules$') | list | length == 19
+
+    - name: "VERIFY | audit | find the immutable (-e 2) rule file"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -l '^-e 2$' /etc/audit/rules.d/*.rules
+      args:
+        executable: "{{ cis_ubuntu2404_shell_executable }}"
+      register: cis_verify_audit_immutable
+      changed_when: false
+      failed_when: false
+
+    - name: "VERIFY | audit | assert -e 2 is in the last loaded rule file"
+      ansible.builtin.assert:
+        that:
+          - cis_verify_audit_immutable.stdout_lines | length == 1
+          - >-
+            (cis_verify_audit_immutable.stdout_lines[0] | basename) ==
+            (cis_verify_audit_rule_files.files | map(attribute='path') | map('basename') | sort | list | last)
+        fail_msg: "-e 2 must be in the file that augenrules loads last"
+
+    - name: "VERIFY | audit | assert every rule line is valid and no legacy finalize file remains"
+      ansible.builtin.shell: |
+        set -o pipefail
+        bad="$(grep -hEv '^\s*(#|$)' /etc/audit/rules.d/cis_6_2_3_*.rules /etc/audit/rules.d/zz-finalize.rules | grep -vE '^(-a|-w|-e)\s' || true)"
+        [ -z "$bad" ] || { printf '%s\n' "$bad"; exit 1; }
+        [ ! -e /etc/audit/rules.d/cis_6_2_3_20.rules ]
+      args:
+        executable: "{{ cis_ubuntu2404_shell_executable }}"
+      changed_when: false
+
+    - name: "VERIFY | tmpfiles | assert no duplicated tmpfiles lines"
+      ansible.builtin.shell: |
+        set -o pipefail
+        sort /etc/tmpfiles.d/systemd.conf | uniq -d | grep -v '^\s*#' | grep -q . && exit 1 || exit 0
+      args:
+        executable: "{{ cis_ubuntu2404_shell_executable }}"
+      changed_when: false
+
+    - name: "VERIFY | rsyslog | assert remote forwarding file is absent"
       ansible.builtin.stat:
-        path: /etc/ssh/sshd_config
-      register: cis_ubuntu2404_sshd_config
+        path: /etc/rsyslog.d/61-rsyslog-remote.conf
+      register: cis_verify_rsyslog_remote
 
-    - name: "VERIFY | 5.1.1 | assert permissions on /etc/ssh/sshd_config"
+    - name: "VERIFY | rsyslog | assert remote forwarding file is absent (set_rsyslog_remote disabled)"
       ansible.builtin.assert:
         that:
-          - cis_ubuntu2404_sshd_config.stat.exists
-          - cis_ubuntu2404_sshd_config.stat.mode == "0600"
+          - not cis_verify_rsyslog_remote.stat.exists
 
-    - name: "VERIFY | 5.4.3.2 | read /etc/profile.d/99-tmout.sh"
+    # ------------------------------------------------------------------------
+    # Data-driven file line checks.
+    - name: "VERIFY | files | read managed files"
       ansible.builtin.slurp:
-        src: /etc/profile.d/99-tmout.sh
-      register: cis_ubuntu2404_tmout
+        src: "{{ item.path }}"
+      loop: "{{ cis_verify_files }}"
+      register: cis_verify_file_contents
 
-    - name: "VERIFY | 5.4.3.2 | read /etc/profile.d/10-test-tmout.sh"
-      ansible.builtin.slurp:
-        src: /etc/profile.d/10-test-tmout.sh
-      register: cis_ubuntu2404_test_tmout
+    - name: "VERIFY | files | build contents map"
+      ansible.builtin.set_fact:
+        cis_verify_contents: >-
+          {{ dict(cis_verify_file_contents.results
+                  | map(attribute='item.path')
+                  | zip(cis_verify_file_contents.results
+                        | map(attribute='content')
+                        | map('b64decode'))) }}
 
-    - name: "VERIFY | 5.4.3.2 | assert default user shell timeout is configured"
+    - name: "VERIFY | files | assert expected lines are present exactly once"
       ansible.builtin.assert:
         that:
-          - "'typeset -xr TMOUT=900' in (cis_ubuntu2404_tmout.content | b64decode)"
-          - "'TMOUT' not in (cis_ubuntu2404_test_tmout.content | b64decode)"
+          - >-
+            cis_verify_contents[item.0.path].splitlines()
+            | select('match', item.1) | list | length == 1
+        fail_msg: "{{ item.0.path }}: '{{ item.1 }}' not found exactly once"
+      loop: "{{ cis_verify_files | subelements('exactly_once', skip_missing=True) }}"
+      loop_control:
+        label: "{{ item.0.path }} :: {{ item.1 }}"
 
-    - name: "VERIFY | 7.2.1 | read /etc/passwd"
-      ansible.builtin.slurp:
-        src: /etc/passwd
-      register: cis_ubuntu2404_passwd
-
-    - name: "VERIFY | 7.2.1 | assert accounts in /etc/passwd use shadowed passwords"
+    - name: "VERIFY | files | assert required lines are present"
       ansible.builtin.assert:
         that:
-          - "'ubuntu:x:' in (cis_ubuntu2404_passwd.content | b64decode)"
+          - >-
+            cis_verify_contents[item.0.path].splitlines()
+            | select('match', item.1) | list | length >= 1
+        fail_msg: "{{ item.0.path }}: '{{ item.1 }}' not found"
+      loop: "{{ cis_verify_files | subelements('at_least_once', skip_missing=True) }}"
+      loop_control:
+        label: "{{ item.0.path }} :: {{ item.1 }}"
+
+    - name: "VERIFY | files | assert forbidden lines are absent"
+      ansible.builtin.assert:
+        that:
+          - >-
+            cis_verify_contents[item.0.path].splitlines()
+            | select('match', item.1) | list | length == 0
+        fail_msg: "{{ item.0.path }}: forbidden '{{ item.1 }}' is present"
+      loop: "{{ cis_verify_files | subelements('absent', skip_missing=True) }}"
+      loop_control:
+        label: "{{ item.0.path }} :: {{ item.1 }}"
+
+    - name: "VERIFY | files | assert no unrendered template artifacts remain"
+      ansible.builtin.assert:
+        that:
+          - >-
+            cis_verify_contents[item].splitlines()
+            | select('match', '.*([{][{]|[}][}]|[{]%|%[}]|\bUndefined\b).*') | list | length == 0
+        fail_msg: "{{ item }} still contains an unrendered template artifact"
+      loop: "{{ cis_verify_files | map(attribute='path') | list }}"
+
+    # ------------------------------------------------------------------------
+    # sysctl: the persisted line must be exactly `key = value`.
+    - name: "VERIFY | sysctl | read sysctl file"
+      ansible.builtin.slurp:
+        src: "{{ cis_ubuntu2404_sysctl_file_path }}"
+      register: cis_verify_sysctl_file
+
+    - name: "VERIFY | sysctl | assert every managed key is set exactly once"
+      ansible.builtin.assert:
+        that:
+          - >-
+            (cis_verify_sysctl_file.content | b64decode).splitlines()
+            | select('match', '^' ~ (item.key | regex_escape) ~ '\s*=\s*' ~ (item.value | regex_escape) ~ '$')
+            | list | length == 1
+        fail_msg: "sysctl: {{ item.key }} = {{ item.value }} not found exactly once"
+      loop: "{{ cis_verify_sysctl | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: "VERIFY | sysctl | assert no duplicated keys"
+      ansible.builtin.assert:
+        that:
+          - >-
+            ((cis_verify_sysctl_file.content | b64decode).splitlines() | select('match', '^\s*[a-z0-9_.-]+\s*=') | list | length)
+            ==
+            ((cis_verify_sysctl_file.content | b64decode).splitlines() | select('match', '^\s*[a-z0-9_.-]+\s*=') | map('split', '=', 1) | map('first') | map('trim') | unique | list | length)

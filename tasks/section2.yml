@@ -110,6 +110,17 @@
         purge: true
       when: cis_ubuntu2404_time_synchronization_service != "chrony"
 
+    - name: "SECTION2 | 2.3.1.1 | Ensure a single time synchronization daemon is in use | re-check systemd-timesyncd"
+      ansible.builtin.shell: >
+        set -o pipefail &&
+        systemctl show systemd-timesyncd | grep -E 'LoadState|ActiveState' | cut -d = -f 2 | tr -d '\n'
+      args:
+        executable: "{{ cis_ubuntu2404_shell_executable }}"
+      register: service_status_systemd_timesyncd_after
+      changed_when: false
+      check_mode: false
+      when: cis_ubuntu2404_time_synchronization_service != "systemd-timesyncd"
+
     - name: "SECTION2 | 2.3.1.1 | Ensure a single time synchronization daemon is in use | mask systemd-timesyncd"
       ansible.builtin.systemd_service:
         name: systemd-timesyncd.service
@@ -117,10 +128,9 @@
         enabled: false
         masked: true
         state: stopped
-      failed_when: false # NOTE: sometimes throws error
       when:
         - cis_ubuntu2404_time_synchronization_service != "systemd-timesyncd"
-        - service_status_systemd_timesyncd.stdout in ('loadedactive','loadedinactive')
+        - service_status_systemd_timesyncd_after.stdout in ('loadedactive','loadedinactive')
 
 - name: "SECTION2 | 2.3.2.1 | Ensure systemd-timesyncd configured with authorized timeserver"
   ansible.builtin.template:
@@ -138,43 +148,76 @@
     - server_l1
     - workstation_l1
 
-# NOTE: SECTION2 | 2.3.2.2 | Ensure systemd-timesyncd is enabled and running
-##      is done since it is started and enabled default in jobs above, by notify call
-
-- name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured with authorized timeserver"
-  ansible.builtin.template:
-    src: chrony.conf.j2
-    dest: /etc/chrony/chrony.conf
-    mode: "{{ cis_ubuntu2404_section2_mode_default }}"
-    owner: "{{ cis_ubuntu2404_section2_owner_default }}"
-    group: "{{ cis_ubuntu2404_section2_group_default }}"
-  notify: "Restart {{ cis_ubuntu2404_time_synchronization_service }}"
+- name: "SECTION2 | 2.3.2.2 | Ensure systemd-timesyncd is enabled and running"
+  ansible.builtin.systemd_service:
+    name: systemd-timesyncd.service
+    daemon_reload: true
+    enabled: true
+    masked: false
+    state: started
   when:
-    - cis_ubuntu2404_rule_2_3_3_1
-    - cis_ubuntu2404_time_synchronization_service == "chrony"
+    - cis_ubuntu2404_rule_2_3_2_2
+    - cis_ubuntu2404_time_synchronization_service == "systemd-timesyncd"
   tags:
     - rule_2_3
     - server_l1
     - workstation_l1
+
+- name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured with authorized timeserver"
+  tags:
+    - rule_2_3
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured with authorized timeserver | write sources"
+      ansible.builtin.template:
+        src: chrony/cis-ubuntu2404.sources.j2
+        dest: /etc/chrony/sources.d/cis-ubuntu2404.sources
+        mode: "{{ cis_ubuntu2404_section2_mode_default }}"
+        owner: "{{ cis_ubuntu2404_section2_owner_default }}"
+        group: "{{ cis_ubuntu2404_section2_group_default }}"
+      notify: "Restart {{ cis_ubuntu2404_time_synchronization_service }}"
+      when:
+        - cis_ubuntu2404_rule_2_3_3_1
+        - cis_ubuntu2404_time_synchronization_service == "chrony"
+    - name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured with authorized timeserver | remove inactive sources"
+      ansible.builtin.file:
+        path: /etc/chrony/sources.d/cis-ubuntu2404.sources
+        state: absent
+      notify: "Restart {{ cis_ubuntu2404_time_synchronization_service }}"
+      when:
+        - not cis_ubuntu2404_rule_2_3_3_1 or cis_ubuntu2404_time_synchronization_service != "chrony"
 
 - name: "SECTION2 | 2.3.3.2 | Ensure chrony is running as user _chrony"
   ansible.builtin.template:
-    src: chrony.conf.j2
+    src: chrony/chrony.conf.j2
     dest: /etc/chrony/chrony.conf
     mode: "{{ cis_ubuntu2404_section2_mode_default }}"
     owner: "{{ cis_ubuntu2404_section2_owner_default }}"
     group: "{{ cis_ubuntu2404_section2_group_default }}"
   notify: "Restart {{ cis_ubuntu2404_time_synchronization_service }}"
   when:
-    - cis_ubuntu2404_rule_2_3_3_2
+    - cis_ubuntu2404_rule_2_3_3_1 or cis_ubuntu2404_rule_2_3_3_2
     - cis_ubuntu2404_time_synchronization_service == "chrony"
   tags:
     - rule_2_3
     - server_l1
     - workstation_l1
 
-# NOTE: SECTION2 | 2.3.3.2 | Ensure chrony is enabled and running
-##      is done since it is started and enabled default in jobs above, by notify call
+- name: "SECTION2 | 2.3.3.3 | Ensure chrony is enabled and running"
+  ansible.builtin.systemd_service:
+    name: chrony.service
+    daemon_reload: true
+    enabled: true
+    masked: false
+    state: started
+  when:
+    - cis_ubuntu2404_rule_2_3_3_3
+    - cis_ubuntu2404_time_synchronization_service == "chrony"
+  tags:
+    - rule_2_3
+    - server_l1
+    - workstation_l1
 
 # ------------------------------------------------------------------------------
 

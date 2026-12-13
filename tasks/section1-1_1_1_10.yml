@@ -27,12 +27,11 @@
     - workstation_l2
 
 - name: >
-    SECTION1 | 1.1.1.10 | Ensure unused filesystems kernel modules are not available | log vulnerable filesystem
+    SECTION1 | 1.1.1.10 | Ensure unused filesystems kernel modules are not available | warn if filesystem is mounted
   ansible.builtin.debug:
-    msg: "** WARNING: Filesystem {{ cis_ubuntu2404_fs_module_file }} is loaded and vulnerable to CVE!"
+    msg: "** WARNING: Filesystem {{ cis_ubuntu2404_fs_module_file }} is mounted; review dependencies before disabling it."
   when:
-    - cis_ubuntu2404_lsmod_output.rc == 0
-    - not cis_ubuntu2404_is_fs_mounted | bool
+    - cis_ubuntu2404_is_fs_mounted | bool
   tags:
     - rule_1_1_1
     - server_l2
@@ -64,12 +63,11 @@
     group: "{{ cis_ubuntu2404_section1_group_default }}"
     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
   with_items:
-    - reg: '{{ cis_ubuntu2404_regex_base_search }}install {{ cis_ubuntu2404_fs_module_file }}(\s|$)'
+    - reg: "{{ cis_ubuntu2404_regex_base_search }}install {{ cis_ubuntu2404_fs_module_file }}(\\s|$)"
       line: "install {{ cis_ubuntu2404_fs_module_file }} /bin/false"
     - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist {{ cis_ubuntu2404_fs_module_file }}$"
       line: "blacklist {{ cis_ubuntu2404_fs_module_file }}"
   when:
-    - cis_ubuntu2404_lsmod_output.rc == 0
     - not cis_ubuntu2404_is_fs_mounted | bool
   tags:
     - rule_1_1_1

@@ -3,35 +3,6 @@
 
 # ------------------------------------------------------------------------------
 
-## NOTE: implicit in rules below
-# - name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use"
-#   when:
-#     - cis_ubuntu2404_rule_4_1_1
-#   tags:
-#     - rule_4_1
-#     - server_l1
-#     - workstation_l1
-#   block:
-#     - name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use | get info"
-#       ansible.builtin.shell: apt-key list
-#       args:
-#         executable: "{{ cis_ubuntu2404_shell_executable }}"
-#       register: cis_ubuntu2404_single_firewall_check
-#       changed_when: false
-#       failed_when: false
-#       check_mode: false
-#     - name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use | print info"
-#       ansible.builtin.debug:
-#         msg: |
-#           #############################################################################################
-#           Ansible will now set single firewall with configured setup.
-#           #############################################################################################
-#           {{ cis_ubuntu2404_single_firewall_check.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-#           #############################################################################################
-#       when:
-#         - cis_ubuntu2404_single_firewall_check.stdout_lines is defined
-#         - cis_ubuntu2404_single_firewall_check.stdout_lines | length > 0
-
 # ------------------------------------------------------------------------------
 
 - name: "SECTION4 | 4.2.1 | Ensure ufw is installed"
@@ -176,7 +147,7 @@
         log: true
     - name: "SECTION4 | 4.2.7 | Ensure ufw default deny firewall policy | out deny"
       community.general.ufw:
-        policy: "{{ cis_ubuntu2404_firewall_ufw_outgoing_policy | default('deny') }}"
+        policy: "{{ cis_ubuntu2404_firewall_ufw_outgoing_policy }}"
         direction: outgoing
         log: true
     - name: "SECTION4 | 4.2.7 | Ensure ufw default deny firewall policy | routed deny"
@@ -248,12 +219,12 @@
 - name: "SECTION4 | 4.3.5 | Ensure nftables base chains exist"
   ansible.builtin.command: >
     nft create chain inet {{ cis_ubuntu2404_firewall_nftables_table_name }} {{ item }} { type filter hook {{ item }} priority 0 \; }
-  changed_when: false
-  failed_when: false
   with_items:
     - input
     - forward
     - output
+  changed_when: false
+  failed_when: false
   when:
     - cis_ubuntu2404_rule_4_3_5
     - cis_ubuntu2404_firewall == "nftables"
@@ -290,8 +261,6 @@
 - name: "SECTION4 | 4.3.7 | Ensure nftables outbound and established connections are configured"
   ansible.builtin.command: >
     nft add rule inet {{ cis_ubuntu2404_firewall_nftables_table_name }} {{ item.dir }} ip protocol {{ item.protocol }} ct state {{ item.state }} accept
-  changed_when: false
-  failed_when: false
   with_items:
     - dir: input
       protocol: tcp
@@ -311,6 +280,8 @@
     - dir: output
       protocol: icmp
       state: new,related,established
+  changed_when: false
+  failed_when: false
   when:
     - cis_ubuntu2404_rule_4_3_7
     - cis_ubuntu2404_firewall == "nftables"
@@ -322,12 +293,12 @@
 - name: "SECTION4 | 4.3.8 | Ensure nftables default deny firewall policy"
   ansible.builtin.command: >
     nft chain inet {{ cis_ubuntu2404_firewall_nftables_table_name }} {{ item }} { policy drop \; }
-  changed_when: false
-  failed_when: false
   with_items:
     - input
     - forward
     - output
+  changed_when: false
+  failed_when: false
   when:
     - cis_ubuntu2404_rule_4_3_8
     - cis_ubuntu2404_firewall == "nftables"
@@ -410,10 +381,10 @@
 # ------------------------------------------------------------------------------
 
 - name: "SECTION4 | 4.4.2.2 | Ensure iptables loopback traffic is configured"
+  notify: Save iptables ipv4
   when:
     - cis_ubuntu2404_rule_4_4_2_2
     - cis_ubuntu2404_firewall == "iptables"
-  notify: Save iptables ipv4
   tags:
     - rule_4_4
     - server_l1
@@ -436,10 +407,10 @@
         jump: DROP
 
 - name: "SECTION4 | 4.4.2.3 | Ensure iptables outbound and established connections are configured"
+  notify: Save iptables ipv4
   when:
     - cis_ubuntu2404_rule_4_4_2_3
     - cis_ubuntu2404_firewall == "iptables"
-  notify: Save iptables ipv4
   tags:
     - rule_4_4
     - server_l1
@@ -467,10 +438,10 @@
         - icmp
 
 - name: "SECTION4 | 4.4.2.4 | Ensure iptables firewall rules exist for all open ports"
+  notify: Save iptables ipv4
   when:
     - cis_ubuntu2404_rule_4_4_2_4
     - cis_ubuntu2404_firewall == "iptables"
-  notify: Save iptables ipv4
   tags:
     - rule_4_4
     - server_l1
@@ -487,10 +458,10 @@
 # ------------------------------------------------------------------------------
 
 - name: "SECTION4 | 4.4.3.2 | Ensure ip6tables loopback traffic is configured"
+  notify: Save iptables ipv6
   when:
     - cis_ubuntu2404_rule_4_4_3_2
     - cis_ubuntu2404_firewall == "iptables"
-  notify: Save iptables ipv6
   tags:
     - rule_4_4
     - server_l1
@@ -516,10 +487,10 @@
         ip_version: ipv6
 
 - name: "SECTION4 | 4.4.3.3 | Ensure ip6tables outbound and established connections are configured"
+  notify: Save iptables ipv6
   when:
     - cis_ubuntu2404_rule_4_4_3_3
     - cis_ubuntu2404_firewall == "iptables"
-  notify: Save iptables ipv6
   tags:
     - rule_4_4
     - server_l1
@@ -549,10 +520,10 @@
         - icmp
 
 - name: "SECTION4 | 4.4.3.4 | Ensure ip6tables firewall rules exist for all open ports"
+  notify: Save iptables ipv6
   when:
     - cis_ubuntu2404_rule_4_4_3_4
     - cis_ubuntu2404_firewall == "iptables"
-  notify: Save iptables ipv6
   tags:
     - rule_4_4
     - server_l1
@@ -569,6 +540,7 @@
 
 # ------------------------------------------------------------------------------
 
+# Apply default-drop policies only after the allow rules to avoid locking out remote access.
 - name: "SECTION4 | 4.4.2.1 | Ensure iptables default deny firewall policy"
   ansible.builtin.iptables:
     chain: "{{ item }}"
@@ -577,10 +549,10 @@
     - INPUT
     - OUTPUT
     - FORWARD
+  notify: Save iptables ipv4
   when:
     - cis_ubuntu2404_rule_4_4_2_1
     - cis_ubuntu2404_firewall == "iptables"
-  notify: Save iptables ipv4
   tags:
     - rule_4_4
     - server_l1
@@ -595,11 +567,52 @@
     - INPUT
     - OUTPUT
     - FORWARD
+  notify: Save iptables ipv6
   when:
     - cis_ubuntu2404_rule_4_4_3_1
     - cis_ubuntu2404_firewall == "iptables"
-  notify: Save iptables ipv6
   tags:
     - rule_4_4
     - server_l1
     - workstation_l1
+
+# Run the final-state audit after the selected firewall configuration tasks.
+- name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use"
+  when:
+    - cis_ubuntu2404_rule_4_1_1
+  tags:
+    - rule_4_1
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use | audit active utilities"
+      ansible.builtin.shell:
+        cmd: |
+          active_firewall=""
+          active_count=0
+          for firewall in ufw nftables iptables; do
+            cmd="$firewall"
+            [ "$firewall" = nftables ] && cmd=nft
+            if command -v "$cmd" >/dev/null 2>&1 &&
+               systemctl is-enabled --quiet "$firewall" &&
+               systemctl is-active --quiet "$firewall"; then
+              active_firewall="${active_firewall}${active_firewall:+ }${firewall}"
+              active_count=$((active_count + 1))
+            fi
+          done
+          if [ "$active_count" -eq 1 ]; then
+            printf 'PASS: %s is the only active firewall utility.\n' "$active_firewall"
+          elif [ "$active_count" -eq 0 ]; then
+            printf 'FAIL: no active firewall utility was found.\n'
+          else
+            printf 'FAIL: multiple active firewall utilities: %s\n' "$active_firewall"
+          fi
+          [ "$active_count" -eq 1 ]
+        executable: "{{ cis_ubuntu2404_shell_executable }}"
+      register: cis_ubuntu2404_firewall_audit
+      changed_when: false
+      failed_when: false
+      check_mode: false
+    - name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use | print info"
+      ansible.builtin.debug:
+        msg: "{{ cis_ubuntu2404_firewall_audit.stdout }}"

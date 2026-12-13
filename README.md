@@ -5,15 +5,14 @@
 
 - [CIS - Ubuntu 24.04](#cis---ubuntu-2404)
   - [Disclaimer](#disclaimer)
-  - [Notes](#notes)
   - [Requirements](#requirements)
   - [Role Variables](#role-variables)
     - [Run only setup per section](#run-only-setup-per-section)
     - [Variables not included in CIS as additional extend](#variables-not-included-in-cis-as-additional-extend)
-    - [Variables which are recommended by CIS, but disable in this role by default](#variables-which-are-recommended-by-cis-but-disable-in-this-role-by-default)
+    - [Variables which differ from the CIS recommendation by default](#variables-which-differ-from-the-cis-recommendation-by-default)
     - [Variable for special usage between server and client](#variable-for-special-usage-between-server-and-client)
     - [Variables to check and set for own purpose](#variables-to-check-and-set-for-own-purpose)
-    - [Variable rules implemented, but only print information for manual check](#variable-rules-implemented-but-only-print-information-for-manual-check)
+    - [Partly implemented controls requiring manual review](#partly-implemented-controls-requiring-manual-review)
   - [Dependencies](#dependencies)
   - [Example Playbook](#example-playbook)
   - [Definitions](#definitions)
@@ -24,9 +23,9 @@
 
 ---
 
-This Ansible role is designed to configure **Ubuntu 24.04** to **comply** with the **CIS Ubuntu Linux Benchmark v1.0.0**. \
-It automates the application of hardening recommendations to enhance system security. \
-While this role can help mitigate common security risks, it is essential to tailor the configurations to your specific environment.
+This Ansible role provides remediation for **Ubuntu 24.04** against the **CIS Ubuntu Linux Benchmark v1.0.0**. \
+It does not certify a host as compliant: effective state depends on enabled rules, operator-selected settings, target facts, and manual review. \
+Tailor and test the configuration for your environment before production use.
 
 Based on **[CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0](https://downloads.cisecurity.org/#/)**.
 
@@ -47,20 +46,8 @@ CI runs each listed scenario. Run these scenarios locally before applying role c
 This role was **developed against a clean install** of the Operating System. \
 If you are **implementing to an existing system** please **review thoroughly** this role for any **site specific changes** before applying them to production systems.
 
-Strongly advise testing in a staging environment before applying in production.
-
-## Notes
-
-- section :: 4.3 **Configure nftables**
-  - is configured, but not in deep tested _(default ufw is used from section 4.2)_
-- section :: 4.4 **Configure iptables**
-  - is configured, but not in deep tested _(default ufw is used from section 4.2)_
-- section :: 5.3 **Pluggable Authentication Modules** :: 5.4 **User Accounts and Environment**
-  - could be tested deeper, base tests are performed and for secure only used for fresh os install
-- section :: 6.1.2.1 **Configure systemd-journal-remote**
-  - is configured, but not in deep tested _(default not setup with remote logging)_
-- section :: 6.1.3.6 **Ensure rsyslog is configured to send logs to a remote log host**
-  - is configured, but not in deep tested _(default not setup with remote logging)_
+Strongly advise testing in a staging environment before applying in production. \
+The nftables and iptables firewall paths and the remote-logging setups are less exercised than the default ufw/journald path; test them in staging before production.
 
 ## Requirements
 
@@ -108,17 +95,18 @@ cis_ubuntu2404_rule_5_1_0: true
 # Extend the default sshd_config hardening, which not defined within CIS,
 # by include more configuration based on https://infosec.mozilla.org/guidelines/openssh.html.
 # 'true' by default, but only runs if
-#  - 'cis_ubuntu2404_rule_5_1_24_ssh_pub_key' is defined or
+#  - 'cis_ubuntu2404_rule_5_1_24' is enabled and
+#    'cis_ubuntu2404_rule_5_1_24_ssh_pub_key' is defined or
 #  - 'cis_ubuntu2404_ssh_password_authentication' is equals 'yes'
 cis_ubuntu2404_rule_5_1_23: true
 
 # Avoid SSH login lockout by specifying the user and public key for SSH access.
 # Lockout will happen when 'cis_ubuntu2404_rule_5_1_19', 'cis_ubuntu2404_rule_5_1_20' and 'cis_ubuntu2404_rule_5_1_23' are used.
-# Ensure that a valid SSH public key is provided, or set this rule to false.
-# 'true' by default, but not executed when 'cis_ubuntu2404_rule_5_1_24_ssh_pub_key' is not defined.
+# Replace the placeholder with a real key; the pre-check rejects the placeholder.
+# Leave the variable undefined to skip adding a key, or set the rule to false.
 cis_ubuntu2404_rule_5_1_24: true
 cis_ubuntu2404_rule_5_1_24_ssh_user: "{{ ansible_user }}"
-cis_ubuntu2404_rule_5_1_24_ssh_pub_key: "<ADD_PUB_KEY>"
+# cis_ubuntu2404_rule_5_1_24_ssh_pub_key: "<ADD_PUB_KEY>"
 
 # Set for auditd inside auditd.conf the key for 'log_file' to be save in upcoming configurations
 # 'true' by default.
@@ -128,16 +116,13 @@ cis_ubuntu2404_rule_6_2_4_0: true
 cis_ubuntu2404_rule_1_7_11: true
 ```
 
-### Variables which are recommended by CIS, but disable in this role by default
+### Variables which differ from the CIS recommendation by default
 
 > _change default configured values, to be CIS recommended if needed_
 
 ```yaml
-# Ensure all AppArmor Profiles are complain
-# NOTE: will perform Profiles into complain mode
+# AppArmor: 1.3.1.3 runs in complain mode; 1.3.1.4 (enforcing) is disabled by default
 cis_ubuntu2404_rule_1_3_1_3: true
-# Ensure all AppArmor Profiles are enforcing
-# NOTE: will perform Profiles into enforcing mode
 cis_ubuntu2404_rule_1_3_1_4: false
 
 # Ensure bootloader password is set
@@ -192,16 +177,17 @@ cis_ubuntu2404_config_aide: true
 ### Variables to check and set for own purpose
 
 ```yaml
-# With rule 'cis_ubuntu2404_rule_1_1_1_10' multiple filesystem will be disabled if they are vulnerable
-# if you know you would need filesystem, from vulnerable list 'cis_ubuntu2404_fs_known_vulnerable', which not listed below,
-# update the list as needed.
-# By default the tasks will check which filesystem are current in use and will not disable them, also if not listed in 'cis_ubuntu2404_fs_ignored'
-cis_ubuntu2404_fs_ignored: # these filesystem won't be disabled
+# With rule 'cis_ubuntu2404_rule_1_1_1_10', known vulnerable, unused filesystem modules are disabled.
+# Mounted filesystems are skipped automatically; list any additional site-required modules here.
+cis_ubuntu2404_fs_ignored:
   - xfs
   - vfat
   - ext2
   - ext3
   - ext4
+
+# 1.2.2.1 applies apt 'safe' upgrades; set to false if updates are managed elsewhere
+cis_ubuntu2404_rule_1_2_2_1: true
 
 # list will be auto gathered if unset (cis_ubuntu2404_rule_1_3_1_3)
 # you can define profiles by your own, which should be set as complain profile
@@ -265,7 +251,9 @@ cis_ubuntu2404_journald_runtime_keep_free: 512M
 cis_ubuntu2404_journald_max_file_sec: 1month
 ```
 
-### Variable rules implemented, but only print information for manual check
+### Partly implemented controls requiring manual review
+
+These controls either report findings for an operator or apply only a safe baseline and report exceptions that need review.
 
 ```yaml
 # SECTION1 | 1.2.1.1 | Ensure GPG keys are configured
@@ -276,6 +264,13 @@ cis_ubuntu2404_rule_1_2_1_2: true
 # SECTION2 | 2.1.22 | Ensure only approved services are listening on a network interface
 cis_ubuntu2404_rule_2_1_22: true
 
+# SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use
+cis_ubuntu2404_rule_4_1_1: true
+
+# SECTION5 | 5.4.1.5 | Ensure inactive password lock is configured
+cis_ubuntu2404_rule_5_4_1_5: true
+# SECTION5 | 5.4.1.6 | Ensure all users last password change date is in the past
+cis_ubuntu2404_rule_5_4_1_6: true
 # SECTION5 | 5.4.2.1 | Ensure root is the only UID 0 account
 cis_ubuntu2404_rule_5_4_2_1: true
 # SECTION5 | 5.4.2.2 | Ensure root is the only GID 0 account
@@ -287,8 +282,8 @@ cis_ubuntu2404_rule_5_4_2_5: true
 # SECTION5 | 5.4.2.7 | Ensure system accounts do not have a valid login shell
 cis_ubuntu2404_rule_5_4_2_7: true
 
-# SECTION6 | 6.1.1.2 | Ensure journald log file access is configured
-cis_ubuntu2404_rule_6_1_1_2: true
+# SECTION6 | 6.2.3.21 | Ensure running and on-disk audit rules are aligned
+cis_ubuntu2404_rule_6_2_3_21: true
 
 # SECTION7 | 7.1.12 | Ensure no files or directories without an owner and a group exist
 cis_ubuntu2404_rule_7_1_12: true
@@ -309,7 +304,7 @@ cis_ubuntu2404_rule_7_2_8: true
 
 ## Dependencies
 
-Requires Ansible Core 2.16 or newer. Development dependencies are pinned in `requirements.txt`.
+Requires Ansible Core 2.16 or newer. Runtime dependencies are pinned in `requirements.txt` and development dependencies in `requirements-dev.txt`.
 
 ## Example Playbook
 
@@ -335,6 +330,7 @@ Example usage can be found also [here](https://github.com/MVladislav/ansible-env
       # -------------------------
       cis_ubuntu2404_rule_5_1_24: true
       cis_ubuntu2404_rule_5_1_24_ssh_user: "{{ ansible_user }}"
+      # Replace this placeholder with a real key before running the playbook.
       cis_ubuntu2404_rule_5_1_24_ssh_pub_key: "<ADD_PUB_KEY>"
       # -------------------------
       cis_ubuntu2404_rule_1_3_1_3: true # AppArmor complain mode
@@ -414,10 +410,12 @@ For more specific description see the **CIS pdf** file, section **Profile Defini
 
 ## CIS - List of Recommendations
 
+The table reports implementation coverage, not a guarantee that every recommendation is enabled or satisfied by the defaults.
+
 | Key                                                  | Count |
 | :--------------------------------------------------- | :---- |
-| 🟢 Implemented                                       | 281   |
-| 🟡 Partly Implemented or print info for manual check | 13    |
+| 🟢 Implemented                                       | 275   |
+| 🟡 Partly Implemented or print info for manual check | 19    |
 | 🔴 Not Implemented                                   | 18    |
 | Total                                                | 312   |
 | Coverage (Implemented/Partly vs Total)               | 94.23 |
@@ -533,7 +531,7 @@ For more specific description see the **CIS pdf** file, section **Profile Defini
 | 2.1.19    | Ensure xinetd services are not in use (Automated)                                                | 🟢  |     |     |
 | 2.1.20    | Ensure X window server services are not in use (Automated)                                       | 🟢  |     |     |
 | 2.1.21    | Ensure mail transfer agent is configured for local-only mode (Automated)                         | 🟢  |     |     |
-| 2.1.22    | Ensure only approved services are listening on a network interface (Manual)                      | 🟢  |     |     |
+| 2.1.22    | Ensure only approved services are listening on a network interface (Manual)                      |     | 🟡  |     |
 | 2.2       | **Configure Client Services**                                                                    | 🟢  |     |     |
 | 2.2.1     | Ensure nis Client is not installed (Automated)                                                   | 🟢  |     |     |
 | 2.2.2     | Ensure rsh client is not installed (Automated)                                                   | 🟢  |     |     |
@@ -587,7 +585,7 @@ For more specific description see the **CIS pdf** file, section **Profile Defini
 | 3.3.11    | Ensure ipv6 router advertisements are not accepted (Automated)                                   | 🟢  |     |     |
 | 4         | **Host Based Firewall**                                                                          | 🟢  |     |     |
 | 4.1       | **Configure a single firewall utility**                                                          | 🟢  |     |     |
-| 4.1.1     | Ensure a single firewall configuration utility is in use (Automated)                             | 🟢  |     |     |
+| 4.1.1     | Ensure a single firewall configuration utility is in use (Automated)                             |     | 🟡  |     |
 | 4.2       | **Configure UncomplicatedFirewall**                                                              | 🟢  |     |     |
 | 4.2.1     | Ensure ufw is installed (Automated)                                                              | 🟢  |     |     |
 | 4.2.2     | Ensure iptables-persistent is not installed with ufw (Automated)                                 | 🟢  |     |     |
@@ -696,9 +694,9 @@ For more specific description see the **CIS pdf** file, section **Profile Defini
 | 5.4.1.5   | Ensure inactive password lock is configured (Automated)                                          |     | 🟡  |     |
 | 5.4.1.6   | Ensure all users last password change date is in the past (Automated)                            |     | 🟡  |     |
 | 5.4.2     | **Configure root and system accounts and environment**                                           | 🟢  |     |     |
-| 5.4.2.1   | Ensure root is the only UID 0 account (Automated)                                                | 🟢  |     |     |
-| 5.4.2.2   | Ensure root is the only GID 0 account (Automated)                                                | 🟢  |     |     |
-| 5.4.2.3   | Ensure group root is the only GID 0 group (Automated)                                            | 🟢  |     |     |
+| 5.4.2.1   | Ensure root is the only UID 0 account (Automated)                                                |     | 🟡  |     |
+| 5.4.2.2   | Ensure root is the only GID 0 account (Automated)                                                |     | 🟡  |     |
+| 5.4.2.3   | Ensure group root is the only GID 0 group (Automated)                                            |     | 🟡  |     |
 | 5.4.2.4   | Ensure root account access is controlled (Automated)                                             | 🟢  |     |     |
 | 5.4.2.5   | Ensure root path integrity (Automated)                                                           |     | 🟡  |     |
 | 5.4.2.6   | Ensure root user umask is configured (Automated)                                                 | 🟢  |     |     |
@@ -767,7 +765,7 @@ For more specific description see the **CIS pdf** file, section **Profile Defini
 | 6.2.3.18  | Ensure successful and unsuccessful attempts to use the usermod command are collected (Automated) | 🟢  |     |     |
 | 6.2.3.19  | Ensure kernel module loading unloading and modification is collected (Automated)                 | 🟢  |     |     |
 | 6.2.3.20  | Ensure the audit configuration is immutable (Automated)                                          | 🟢  |     |     |
-| 6.2.3.21  | Ensure the running and on disk configuration is the same (Manual)                                | 🟢  |     |     |
+| 6.2.3.21  | Ensure the running and on disk configuration is the same (Manual)                                |     | 🟡  |     |
 | 6.2.4     | **Configure auditd File Access**                                                                 | 🟢  |     |     |
 | 6.2.4.1   | Ensure audit log files mode is configured (Automated)                                            | 🟢  |     |     |
 | 6.2.4.2   | Ensure audit log files owner is configured (Automated)                                           | 🟢  |     |     |

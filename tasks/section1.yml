@@ -23,7 +23,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install cramfs(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install cramfs(\\s|$)"
           line: "install cramfs /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist cramfs$"
           line: "blacklist cramfs"
@@ -54,7 +54,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install freevxfs(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install freevxfs(\\s|$)"
           line: "install freevxfs /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist freevxfs$"
           line: "blacklist freevxfs"
@@ -85,7 +85,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install hfs(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install hfs(\\s|$)"
           line: "install hfs /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist hfs$"
           line: "blacklist hfs"
@@ -116,7 +116,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install hfsplus(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install hfsplus(\\s|$)"
           line: "install hfsplus /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist hfsplus$"
           line: "blacklist hfsplus"
@@ -147,7 +147,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install jffs2(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install jffs2(\\s|$)"
           line: "install jffs2 /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist jffs2$"
           line: "blacklist jffs2"
@@ -178,7 +178,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install overlay(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install overlay(\\s|$)"
           line: "install overlay /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist overlay$"
           line: "blacklist overlay"
@@ -209,7 +209,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install squashfs(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install squashfs(\\s|$)"
           line: "install squashfs /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist squashfs$"
           line: "blacklist squashfs"
@@ -234,7 +234,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install udf(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install udf(\\s|$)"
           line: "install udf /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist udf$"
           line: "blacklist udf"
@@ -265,7 +265,7 @@
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
       with_items:
-        - reg: '{{ cis_ubuntu2404_regex_base_search }}install usb-storage(\s|$)'
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install usb-storage(\\s|$)"
           line: "install usb-storage /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist usb-storage$"
           line: "blacklist usb-storage"
@@ -288,9 +288,9 @@
         SECTION1 | 1.1.1.10 | Ensure unused filesystems kernel modules are not available | find mounted filesystems
       ansible.builtin.shell: >
         set -o pipefail && findmnt -knD | awk '{print $2}' | sort -u
-      register: cis_ubuntu2404_mounted_filesystems
       args:
         executable: "{{ cis_ubuntu2404_shell_executable }}"
+      register: cis_ubuntu2404_mounted_filesystems
       changed_when: false
 
     - name: >
@@ -354,139 +354,26 @@
     - server_l1
     - workstation_l1
 
-# NOTE: systemd load for shm has not worked
-# - name: |
-#     SECTION1 | 1.1.2.2   | Configure /dev/shm
-#     SECTION1 | 1.1.2.2.1 | Ensure /dev/shm is a separate partition
-#     SECTION1 | 1.1.2.2.2 | Ensure nodev option set on /dev/shm partition
-#     SECTION1 | 1.1.2.2.3 | Ensure nosuid option set on /dev/shm partition
-#     SECTION1 | 1.1.2.2.4 | Ensure noexec option set on /dev/shm partition
-#   ansible.builtin.template:
-#     src: system/dev-shm.mount.j2
-#     dest: /etc/systemd/system/dev-shm.mount
-#     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
-#     group: "{{ cis_ubuntu2404_section1_group_default }}"
-#     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
-#   notify: Systemd restart and enable dev-shm.mount
-#   when:
-#     - cis_ubuntu2404_rule_1_1_2_2
-#   tags:
-#     - rule_1_1_2_2
-#     - server_l1
-#     - workstation_l1
-
 # ------------------------------------------------------------------------------
 
-# - name: |
-#     SECTION1 | 1.1.2.3   | Configure /home
-#     SECTION1 | 1.1.2.3.1 | Ensure separate partition exists for /home
-#     SECTION1 | 1.1.2.3.2 | Ensure nodev option set on /home partition
-#     SECTION1 | 1.1.2.3.3 | Ensure nosuid option set on /home partition
-#   ansible.builtin.template:
-#     src: system/home.mount.j2
-#     dest: /etc/systemd/system/home.mount
-#     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
-#     group: "{{ cis_ubuntu2404_section1_group_default }}"
-#     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
-#   notify:
-#     - systemd restart and enable home.mount
-#   when:
-#     - cis_ubuntu2404_rule_1_1_2_3
-#   tags:
-#     - rule_1_1_2_3
-#     - server_l2
-#     - workstation_l2
-
-# ------------------------------------------------------------------------------
-
-# - name: |
-#     SECTION1 | 1.1.2.4   | Configure /var
-#     SECTION1 | 1.1.2.4.1 | Ensure separate partition exists for /var
-#     SECTION1 | 1.1.2.4.2 | Ensure nodev option set on /var partition
-#     SECTION1 | 1.1.2.4.3 | Ensure nosuid option set on /var partition
-#   ansible.builtin.template:
-#     src: system/var.mount.j2
-#     dest: /etc/systemd/system/var.mount
-#     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
-#     group: "{{ cis_ubuntu2404_section1_group_default }}"
-#     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
-#   notify:
-#     - systemd restart and enable var.mount
-#   when:
-#     - cis_ubuntu2404_rule_1_1_2_4
-#   tags:
-#     - rule_1_1_2_4
-#     - server_l2
-#     - workstation_l2
-
-# # ------------------------------------------------------------------------------
-
-# - name: |
-#     SECTION1 | 1.1.2.5   | Configure /var/tmp
-#     SECTION1 | 1.1.2.5.1 | Ensure separate partition exists for /var/tmp
-#     SECTION1 | 1.1.2.5.2 | Ensure nodev option set on /var/tmp partition
-#     SECTION1 | 1.1.2.5.3 | Ensure nosuid option set on /var/tmp partition
-#     SECTION1 | 1.1.2.5.4 | Ensure noexec option set on /var/tmp partition
-#   ansible.builtin.template:
-#     src: system/var-tmp.mount.j2
-#     dest: /etc/systemd/system/var-tmp.mount
-#     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
-#     group: "{{ cis_ubuntu2404_section1_group_default }}"
-#     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
-#   notify:
-#     - systemd restart and enable var-tmp.mount
-#   when:
-#     - cis_ubuntu2404_rule_1_1_2_5
-#   tags:
-#     - rule_1_1_2_5
-#     - server_l2
-#     - workstation_l2
-
-# # ------------------------------------------------------------------------------
-
-# - name: |
-#     SECTION1 | 1.1.2.6   | Configure /var/log
-#     SECTION1 | 1.1.2.6.1 | Ensure separate partition exists for /var/log
-#     SECTION1 | 1.1.2.6.2 | Ensure nodev option set on /var/log partition
-#     SECTION1 | 1.1.2.6.3 | Ensure nosuid option set on /var/log partition
-#     SECTION1 | 1.1.2.6.4 | Ensure noexec option set on /var/log partition
-#   ansible.builtin.template:
-#     src: system/var-log.mount.j2
-#     dest: /etc/systemd/system/var-log.mount
-#     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
-#     group: "{{ cis_ubuntu2404_section1_group_default }}"
-#     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
-#   notify:
-#     - systemd restart and enable var-log.mount
-#   when:
-#     - cis_ubuntu2404_rule_1_1_2_6
-#   tags:
-#     - rule_1_1_2_6
-#     - server_l2
-#     - workstation_l2
-
-# # ------------------------------------------------------------------------------
-
-# - name: |
-#     SECTION1 | 1.1.2.7 | Configure /var/log/audit
-#     SECTION1 | 1.1.2.7.1 | Ensure separate partition exists for /var/log/audit
-#     SECTION1 | 1.1.2.7.2 | Ensure nodev option set on /var/log/audit partition
-#     SECTION1 | 1.1.2.7.3 | Ensure nosuid option set on /var/log/audit partition
-#     SECTION1 | 1.1.2.7.4 | Ensure noexec option set on /var/log/audit partition
-#   ansible.builtin.template:
-#     src: system/var-log-audit.mount.j2
-#     dest: /etc/systemd/system/var-log-audit.mount
-#     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
-#     group: "{{ cis_ubuntu2404_section1_group_default }}"
-#     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
-#   notify:
-#     - systemd restart and enable var-log-audit.mount
-#   when:
-#     - cis_ubuntu2404_rule_1_1_2_7
-#   tags:
-#     - rule_1_1_2_7
-#     - server_l2
-#     - workstation_l2
+# - name: "SECTION1 | 1.1.2.3.1 | Ensure separate partition exists for /home | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.3.2 | Ensure nodev option set on /home partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.3.3 | Ensure nosuid option set on /home partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.4.1 | Ensure separate partition exists for /var | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.4.2 | Ensure nodev option set on /var partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.4.3 | Ensure nosuid option set on /var partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.5.1 | Ensure separate partition exists for /var/tmp | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.5.2 | Ensure nodev option set on /var/tmp partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.5.3 | Ensure nosuid option set on /var/tmp partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.5.4 | Ensure noexec option set on /var/tmp partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.6.1 | Ensure separate partition exists for /var/log | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.6.2 | Ensure nodev option set on /var/log partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.6.3 | Ensure nosuid option set on /var/log partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.6.4 | Ensure noexec option set on /var/log partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.7.1 | Ensure separate partition exists for /var/log/audit | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.7.2 | Ensure nodev option set on /var/log/audit partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.7.3 | Ensure nosuid option set on /var/log/audit partition | NOT IMPLEMENTED"
+# - name: "SECTION1 | 1.1.2.7.4 | Ensure noexec option set on /var/log/audit partition | NOT IMPLEMENTED"
 
 # ------------------------------------------------------------------------------
 
@@ -550,7 +437,7 @@
 
 - name: "SECTION1 | 1.2.2.1 | Ensure updates, patches, and additional security software are installed"
   ansible.builtin.apt:
-    upgrade: dist
+    upgrade: safe
     force_apt_get: true
   when:
     - cis_ubuntu2404_rule_1_2_2_1
@@ -619,8 +506,8 @@
   block:
     - name: "SECTION1 | 1.3.1.3 | Ensure all AppArmor Profiles are in enforce or complain mode | get status"
       ansible.builtin.command: "/usr/sbin/apparmor_status --json"
-      changed_when: false
       register: cis_ubuntu2404_apparmor_json_status_1_3_1_3
+      changed_when: false
     - name: "SECTION1 | 1.3.1.3 | Ensure all AppArmor Profiles are in enforce or complain mode | get unconfined profiles"
       ansible.builtin.set_fact:
         cis_ubuntu2404_apparmor_update_to_complain_profiles: "{{ (cis_ubuntu2404_apparmor_json_status_1_3_1_3.stdout | from_json).profiles | dict2items | selectattr('value', 'in', ['unconfined']) | map(attribute='key') | list }}"
@@ -630,9 +517,8 @@
         - cis_ubuntu2404_apparmor_json_status_1_3_1_3.stdout | length > 0
     - name: "SECTION1 | 1.3.1.3 | Ensure all AppArmor Profiles are in enforce or complain mode | apply unconfined into complain"
       ansible.builtin.command: "/usr/sbin/aa-complain {{ item }}"
-      changed_when: false
-      failed_when: false # NOTE: this should be later removed when bug for AppArmor is fixed
       loop: "{{ cis_ubuntu2404_apparmor_update_to_complain_profiles }}"
+      changed_when: false
       notify: Restart apparmor
       when:
         - cis_ubuntu2404_apparmor_update_to_complain_profiles is defined
@@ -648,8 +534,8 @@
   block:
     - name: "SECTION1 | 1.3.1.4 | Ensure all AppArmor Profiles are enforcing | get status"
       ansible.builtin.command: "/usr/sbin/apparmor_status --json"
-      changed_when: false
       register: cis_ubuntu2404_apparmor_json_status_1_3_1_4
+      changed_when: false
     - name: "SECTION1 | 1.3.1.4 | Ensure all AppArmor Profiles are enforcing | get unconfined & complain profiles"
       ansible.builtin.set_fact:
         cis_ubuntu2404_apparmor_update_to_enforce_profiles: "{{ (cis_ubuntu2404_apparmor_json_status_1_3_1_4.stdout | from_json).profiles | dict2items | selectattr('value', 'in', ['unconfined', 'complain']) | map(attribute='key') | list }}"
@@ -659,9 +545,8 @@
         - cis_ubuntu2404_apparmor_json_status_1_3_1_4.stdout | length > 0
     - name: "SECTION1 | 1.3.1.4 | Ensure all AppArmor Profiles are enforcing | apply unconfined into enforce"
       ansible.builtin.command: "/usr/sbin/aa-enforce {{ item }}"
-      changed_when: false
-      failed_when: false # NOTE: this should be later removed when bug for AppArmor is fixed
       loop: "{{ cis_ubuntu2404_apparmor_update_to_enforce_profiles }}"
+      changed_when: false
       notify: Restart apparmor
       when:
         - cis_ubuntu2404_apparmor_update_to_enforce_profiles is defined
@@ -681,18 +566,32 @@
   block:
     - name: "SECTION1 | 1.4.1 | Ensure bootloader password is set | generate password"
       ansible.builtin.shell: |
-        set -o pipefail &&
-          if [ '{{ cis_ubuntu2404_bootloader_password }}' == 'random' ]; then
-            PASSWORD=$(head /dev/urandom | tr -dc A-Za-z0-9 | head -c12)
-            echo "$PASSWORD" > /root/.back-bootloader-password
+        set -o pipefail
+        umask 077
+        if [ '{{ cis_ubuntu2404_bootloader_password }}' == 'random' ]; then
+          if [ -s /root/.back-bootloader-password ]; then
+            PASSWORD=$(cat /root/.back-bootloader-password)
           else
-            PASSWORD='{{ cis_ubuntu2404_bootloader_password }}'
+            PASSWORD=$(head /dev/urandom | tr -dc A-Za-z0-9 | head -c12)
+            printf '%s\n' "$PASSWORD" > /root/.back-bootloader-password
           fi
-        echo -e "$PASSWORD\n$PASSWORD" | grub-mkpasswd-pbkdf2 --iteration-count=600000 --salt=64 | awk '/grub.pbkdf/{print$NF}'
-      register: cis_ubuntu2404_grub_bootloader_password
+        else
+          PASSWORD='{{ cis_ubuntu2404_bootloader_password }}'
+        fi
+        echo -e "$PASSWORD\n$PASSWORD" | grub-mkpasswd-pbkdf2 --iteration-count=600000 | awk '/grub.pbkdf/{print$NF}'
       args:
         executable: "{{ cis_ubuntu2404_shell_executable }}"
+      register: cis_ubuntu2404_grub_bootloader_password
       changed_when: false
+      no_log: true
+    - name: "SECTION1 | 1.4.1 | Ensure bootloader password is set | secure saved random password"
+      ansible.builtin.file:
+        path: /root/.back-bootloader-password
+        owner: root
+        group: root
+        mode: "0600"
+        state: file
+      when: cis_ubuntu2404_bootloader_password == "random"
     - name: "SECTION1 | 1.4.1 | Ensure bootloader password is set | generate config"
       ansible.builtin.copy:
         dest: /etc/grub.d/00_password
@@ -704,7 +603,8 @@
           EOF
         owner: "{{ cis_ubuntu2404_section1_owner_default }}"
         group: "{{ cis_ubuntu2404_section1_group_default }}"
-        mode: "{{ cis_ubuntu2404_section1_mode_etc_grub_d }}"
+        mode: "0700"
+      no_log: true
       notify: Generate new grub config
       when:
         - cis_ubuntu2404_grub_bootloader_password is defined
@@ -794,7 +694,7 @@
     - name: "SECTION1 | 1.5.3 | Ensure core dumps are restricted | ensure hard core 0 is set"
       ansible.builtin.lineinfile:
         dest: /etc/security/limits.d/60-limits.conf
-        regexp: '{{ cis_ubuntu2404_regex_base_search }}\*\s+hard\s+core\s+[0-9]+'
+        regexp: "{{ cis_ubuntu2404_regex_base_search }}\\*\\s+hard\\s+core\\s+[0-9]+"
         line: "*                hard    core            0"
         state: present
         create: true
@@ -812,12 +712,12 @@
         owner: "{{ cis_ubuntu2404_section1_owner_default }}"
         group: "{{ cis_ubuntu2404_section1_group_default }}"
         mode: "{{ cis_ubuntu2404_section1_mode_default }}"
-      notify: Restart systemd-coredump
       with_items:
         - reg: "{{ cis_ubuntu2404_regex_base_search }}Storage{{ cis_ubuntu2404_regex_base_search_equals }}"
           line: "Storage=none"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}ProcessSizeMax{{ cis_ubuntu2404_regex_base_search_equals }}"
           line: "ProcessSizeMax=0"
+      notify: Restart systemd-coredump
 
 - name: "SECTION1 | 1.5.4 | Ensure prelink is not installed"
   when:
@@ -869,9 +769,7 @@
 
 - name: "SECTION1 | 1.6.1 | Ensure message of the day is configured properly"
   ansible.builtin.copy:
-    content: |
-      {{ cis_ubuntu2404_warning_banner }}
-
+    content: "{{ cis_ubuntu2404_warning_banner }}\n"
     dest: /etc/motd
     mode: "{{ cis_ubuntu2404_section1_mode_etc_issue_motd }}"
   when:
@@ -883,9 +781,7 @@
 
 - name: "SECTION1 | 1.6.2 | Ensure local login warning banner is configured properly"
   ansible.builtin.copy:
-    content: |
-      {{ cis_ubuntu2404_warning_banner }}
-
+    content: "{{ cis_ubuntu2404_warning_banner }}\n"
     dest: /etc/issue
     mode: "{{ cis_ubuntu2404_section1_mode_etc_issue_motd }}"
   when:
@@ -897,9 +793,7 @@
 
 - name: "SECTION1 | 1.6.3 | Ensure remote login warning banner is configured properly"
   ansible.builtin.copy:
-    content: |
-      {{ cis_ubuntu2404_warning_banner }}
-
+    content: "{{ cis_ubuntu2404_warning_banner }}\n"
     dest: /etc/issue.net
     mode: "{{ cis_ubuntu2404_section1_mode_etc_issue_motd }}"
   when:
@@ -966,10 +860,10 @@
     - server_l2
 
 - name: "SECTION1 | 1.7.2-9 | EXTENDED | create folder under '/etc/dconf/db/*', for upcoming tasks"
+  notify: Update dconf
   when:
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1
@@ -998,11 +892,11 @@
         mode: "0755"
 
 - name: "SECTION1 | 1.7.2 | Ensure GDM login banner is configured"
+  notify: Update dconf
   when:
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
     - cis_ubuntu2404_rule_1_7_2
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1
@@ -1031,25 +925,25 @@
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.login-screen banner-message-text '{{ cis_ubuntu2404_warning_banner }}'"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
       register: cis_ubuntu2404_update_user_banner_message
       changed_when: cis_ubuntu2404_update_user_banner_message.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
     - name: "SECTION1 | 1.7.2 | Ensure GDM login banner is configured | set gsettings activate banner message per user"
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.login-screen banner-message-enable true"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
+
       register: cis_ubuntu2404_activate_user_banner_message
       changed_when: cis_ubuntu2404_activate_user_banner_message.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
-
 - name: "SECTION1 | 1.7.3 | Ensure GDM disable-user-list option is enabled"
+  notify: Update dconf
   when:
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
     - cis_ubuntu2404_rule_1_7_3
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1
@@ -1078,17 +972,17 @@
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.login-screen disable-user-list true"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
+
       register: cis_ubuntu2404_disable_user_list
       changed_when: cis_ubuntu2404_disable_user_list.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
-
 - name: "SECTION1 | 1.7.4 | Ensure GDM screen locks when the user is idle"
+  notify: Update dconf
   when:
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
     - cis_ubuntu2404_rule_1_7_4
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1
@@ -1117,27 +1011,27 @@
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.desktop.screensaver lock-delay {{ cis_ubuntu2404_rule_gdm_lock_delay }}"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
       register: cis_ubuntu2404_screensaver_lock_delay
       changed_when: cis_ubuntu2404_screensaver_lock_delay.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
     - name: "SECTION1 | 1.7.4 | Ensure GDM screen locks when the user is idle | set gsettings set session idle-delay per user"
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.desktop.session idle-delay {{ cis_ubuntu2404_rule_gdm_idle_delay }}"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
       register: cis_ubuntu2404_session_idle_delay
       changed_when: cis_ubuntu2404_session_idle_delay.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
     - name: "SECTION1 | 1.7.4 | Ensure GDM screen locks when the user is idle | set gsettings set screensaver lock-enabled per user"
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.desktop.screensaver lock-enabled true"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
+
       register: cis_ubuntu2404_screensaver_lock_enabled
       changed_when: cis_ubuntu2404_screensaver_lock_enabled.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
-
 - name: "SECTION1 | 1.7.5 | Ensure GDM screen locks cannot be overridden"
   ansible.builtin.template:
     src: gdm/00-screensaver-locks.j2
@@ -1145,29 +1039,29 @@
     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
     group: "{{ cis_ubuntu2404_section1_group_default }}"
     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
+  notify: Update dconf
   when:
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
     - cis_ubuntu2404_rule_1_7_5
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1
     - workstation_l1
 
 - name: "SECTION1 | 1.7.6 | Ensure GDM automatic mounting of removable media is disabled"
+  notify: Update dconf
   when:
     - not cis_ubuntu2404_allow_autofs
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
     - cis_ubuntu2404_rule_1_7_6
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1
     - workstation_l2
   block:
-    - name: "SECTION1 | 1.7.6 | Ensure GDM automatic mounting of removable media is disabled"
+    - name: "SECTION1 | 1.7.6 | Ensure GDM automatic mounting of removable media is disabled | template dconf file"
       ansible.builtin.template:
         src: gdm/00-media-automount.j2
         dest: /etc/dconf/db/local.d/00-media-automount
@@ -1183,19 +1077,19 @@
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.desktop.media-handling automount false"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
       register: cis_ubuntu2404_disable_automount
       changed_when: cis_ubuntu2404_disable_automount.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
     - name: "SECTION1 | 1.7.6 | Ensure GDM automatic mounting of removable media is disabled | set gsettings disable automount-open per user"
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.desktop.media-handling automount-open false"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
+
       register: cis_ubuntu2404_disable_automount_open
       changed_when: cis_ubuntu2404_disable_automount_open.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
-
 - name: "SECTION1 | 1.7.7 | Ensure GDM disabling automatic mounting of removable media is not overridden"
   ansible.builtin.template:
     src: gdm/00-media-automount-locks.j2
@@ -1203,29 +1097,29 @@
     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
     group: "{{ cis_ubuntu2404_section1_group_default }}"
     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
+  notify: Update dconf
   when:
     - not cis_ubuntu2404_allow_autofs
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
     - cis_ubuntu2404_rule_1_7_7
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1
     - workstation_l2
 
 - name: "SECTION1 | 1.7.8 | Ensure GDM autorun-never is enabled"
+  notify: Update dconf
   when:
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
     - cis_ubuntu2404_rule_1_7_8
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION1 | 1.7.8 | Ensure GDM autorun-never is enabled"
+    - name: "SECTION1 | 1.7.8 | Ensure GDM autorun-never is enabled | template dconf file"
       ansible.builtin.template:
         src: gdm/00-media-autorun.j2
         dest: /etc/dconf/db/local.d/00-media-autorun
@@ -1241,11 +1135,11 @@
       become: true
       become_user: "{{ item }}"
       ansible.builtin.command: "dbus-run-session -- gsettings set org.gnome.desktop.media-handling autorun-never true"
+      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
+
       register: cis_ubuntu2404_enable_autorun_never
       changed_when: cis_ubuntu2404_enable_autorun_never.rc == 0
       failed_when: false
-      loop: "{{ cis_ubuntu2404_users_with_home.stdout_lines }}"
-
 - name: "SECTION1 | 1.7.9 | Ensure GDM autorun-never is not overridden"
   ansible.builtin.template:
     src: gdm/00-media-autorun-locks.j2
@@ -1253,11 +1147,11 @@
     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
     group: "{{ cis_ubuntu2404_section1_group_default }}"
     mode: "{{ cis_ubuntu2404_section1_mode_default }}"
+  notify: Update dconf
   when:
     - service_status_gdm3.stdout in ('loadedactive','loadedinactive')
     - cis_ubuntu2404_allow_gdm_gui
     - cis_ubuntu2404_rule_1_7_9
-  notify: Update dconf
   tags:
     - rule_1_7
     - server_l1

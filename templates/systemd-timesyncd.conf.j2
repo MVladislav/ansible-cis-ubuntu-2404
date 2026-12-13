@@ -1,11 +1,10 @@
 {{ ansible_managed | comment }}
 
 [Time]
-{% if cis_ubuntu2404_time_synchronization_time_server is defined %}
-{%- if cis_ubuntu2404_time_synchronization_time_server[0] is defined and cis_ubuntu2404_time_synchronization_time_server[0].uri is defined %}
-NTP={{ cis_ubuntu2404_time_synchronization_time_server[0].uri }}
+{% if cis_ubuntu2404_time_synchronization_time_server is defined and cis_ubuntu2404_time_synchronization_time_server | length > 0 %}
+{% set cis_ubuntu2404_time_servers = cis_ubuntu2404_time_synchronization_time_server | map(attribute='uri') | list %}
+NTP={{ cis_ubuntu2404_time_servers[0] }}
+{% if cis_ubuntu2404_time_servers | length > 1 %}
+FallbackNTP={{ cis_ubuntu2404_time_servers[1:] | join(' ') }}
 {% endif %}
-{%- if cis_ubuntu2404_time_synchronization_time_server[1] is defined and cis_ubuntu2404_time_synchronization_time_server[1].uri is defined -%}
-FallbackNTP={{ cis_ubuntu2404_time_synchronization_time_server[1].uri }}
 {% endif %}
-{%- endif %}

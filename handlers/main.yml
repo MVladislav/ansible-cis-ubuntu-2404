@@ -63,7 +63,7 @@
   listen: Restart postfix
   when: package_installed_postfix.rc == 0
 
-- name: "HANDLER | 2.3.2.1 | systemd restart and enable systemd-timesyncd"
+- name: "HANDLER | 2.3.2.2 | systemd restart systemd-timesyncd"
   become: true
   ansible.builtin.systemd_service:
     name: systemd-timesyncd
@@ -72,8 +72,10 @@
     masked: false
     state: restarted
   listen: Restart systemd-timesyncd
+  when:
+    - cis_ubuntu2404_time_synchronization_service == "systemd-timesyncd"
 
-- name: "HANDLER | 2.3.1.1, 2.3.3.1-2 | systemd restart and enable chrony"
+- name: "HANDLER | 2.3.3.3 | systemd restart chrony"
   become: true
   ansible.builtin.systemd_service:
     name: chrony
@@ -82,6 +84,8 @@
     masked: false
     state: restarted
   listen: Restart chrony
+  when:
+    - cis_ubuntu2404_time_synchronization_service == "chrony"
 
 # ------------------------------------------------------------------------------
 
@@ -96,7 +100,7 @@
   listen: Restart systemd-journald
   when: ansible_facts['virtualization_type'] != "docker"
 
-- name: "HANDLER | 6.1.3.4-8 | systemd restart and enable rsyslog"
+- name: "HANDLER | 6.1.3.2 | systemd restart rsyslog"
   become: true
   ansible.builtin.systemd_service:
     name: rsyslog
@@ -109,7 +113,7 @@
     - ansible_facts['virtualization_type'] != "docker"
     - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
 
-- name: "HANDLER | 6.1.2.1.2 | systemd restart and enable systemd-journal-upload"
+- name: "HANDLER | 6.1.2.1.3 | systemd restart systemd-journal-upload"
   become: true
   ansible.builtin.systemd_service:
     name: systemd-journal-upload
@@ -118,7 +122,12 @@
     masked: false
     state: restarted
   listen: Restart systemd-journal-upload
-  when: ansible_facts['virtualization_type'] != "docker"
+  when:
+    - ansible_facts['virtualization_type'] != "docker"
+    - cis_ubuntu2404_set_journal_upload | bool
+    - cis_ubuntu2404_set_journal_upload_url is defined
+    - cis_ubuntu2404_set_journal_upload_url is not none
+    - cis_ubuntu2404_preferred_capturing_log_method == "journald"
 
 - name: "HANDLER | 6.2.2, 6.2.4.0 | systemd restart and enable auditd"
   become: true
@@ -137,9 +146,9 @@
   become: true
   ansible.builtin.command: >
     grub-mkconfig -o {{ cis_grub_cfg.stat.path }}
-  listen: Generate new grub config
   changed_when: false
   notify: Fix permissions after generate new grub config handler
+  listen: Generate new grub config
   when: ansible_facts['virtualization_type'] != "docker"
 
 - name: "HANDLER | 1.4.2 | fix permissions after generate new grub config handler"
@@ -165,8 +174,8 @@
   ansible.builtin.command: /sbin/augenrules --load
   changed_when: false
   failed_when: false
-  listen: Load audit rules
   notify: Restart auditd
+  listen: Load audit rules
 
 # ------------------------------------------------------------------------------
 

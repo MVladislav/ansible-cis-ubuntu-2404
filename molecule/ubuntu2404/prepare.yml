@@ -8,6 +8,7 @@
         name:
           - openssh-server
           - grub-common
+          - systemd-timesyncd
         state: present
         update_cache: true
 
@@ -24,13 +25,6 @@
             name: /boot/grub/grub.cfg
             state: touch
             mode: "0600"
-          changed_when: false
-
-        - name: "PREPARE | touch /etc/default/grub"
-          ansible.builtin.file:
-            name: /etc/default/grub
-            state: touch
-            mode: "0644"
           changed_when: false
 
     - name: "PREPARE | Setup CIS violation scenarios"

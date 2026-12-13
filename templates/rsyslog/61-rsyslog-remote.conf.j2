@@ -1,0 +1,5 @@
+{{ ansible_managed | comment }}
+
+*.* action(type="omfwd" target="{{ cis_ubuntu2404_set_rsyslog_remote_target }}" port="{{ cis_ubuntu2404_set_rsyslog_remote_port }}" protocol="{{ cis_ubuntu2404_set_rsyslog_remote_protocol }}"
+            action.resumeRetryCount="100"
+            queue.type="LinkedList" queue.size="1000")

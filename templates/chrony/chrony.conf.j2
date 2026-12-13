@@ -1,0 +1,50 @@
+{{ ansible_managed | comment }}
+
+# Welcome to the chrony configuration file. See chrony.conf(5) for details.
+# Ubuntu's NTP pool sources may also be installed in /etc/chrony/sources.d/.
+
+# Use time sources from DHCP. They could be unauthenticated NTP sources.
+# Comment this directive out if unauthenticated sources are not allowed.
+sourcedir /run/chrony-dhcp
+
+# Role-managed NTP sources are written to /etc/chrony/sources.d/.
+sourcedir /etc/chrony/sources.d
+
+# NTP authentication key file.
+keyfile /etc/chrony/chrony.keys
+
+# Clock-rate data file.
+driftfile /var/lib/chrony/chrony.drift
+
+# Save NTS keys and cookies between restarts.
+ntsdumpdir /var/lib/chrony
+
+# Log tracking, measurements, and statistics.
+log tracking measurements statistics
+logdir /var/log/chrony
+
+# Reject sources with excessive frequency skew.
+maxupdateskew 100.0
+
+# Synchronize the real-time clock from the system clock.
+rtcsync
+
+# Step the clock at startup only (first three updates), then slew.
+makestep 1 3
+
+# Read leap-second data from the time-zone database.
+leapsectz right/UTC
+
+# Include configuration files from /etc/chrony/conf.d/.
+confdir /etc/chrony/conf.d
+{% if cis_ubuntu2404_rule_2_3_3_2 %}
+# Ensure chrony is running as user _chrony.
+user {{ cis_ubuntu2404_chrony_owner }}
+{% endif %}
+
+# Save source measurements when chronyd exits.
+dumponexit
+dumpdir /var/lib/chrony
+
+# Log clock adjustments larger than this threshold.
+logchange 0.5
