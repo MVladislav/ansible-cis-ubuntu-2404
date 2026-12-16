@@ -1,5 +1,11 @@
 {{ ansible_managed | comment }}
+{% if cis_ubuntu2404_rule_6_1_2_9 | bool %}
+global(DefaultNetstreamDriverCAFile="{{ cis_ubuntu2404_rsyslog_ca_file }}")
+{% endif %}
 
 *.* action(type="omfwd" target="{{ cis_ubuntu2404_set_rsyslog_remote_target }}" port="{{ cis_ubuntu2404_set_rsyslog_remote_port }}" protocol="{{ cis_ubuntu2404_set_rsyslog_remote_protocol }}"
+{% if cis_ubuntu2404_rule_6_1_2_9 | bool %}
+            StreamDriver="gtls" StreamDriverMode="1" StreamDriverAuthMode="anon"
+{% endif %}
             action.resumeRetryCount="100"
             queue.type="LinkedList" queue.size="1000")

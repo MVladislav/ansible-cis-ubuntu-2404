@@ -3,7 +3,7 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION6 | 6.1.1.1 | Ensure journald service is enabled and active"
+- name: "SECTION6 | 6.1.1.1.1 | Ensure journald service is active"
   ansible.builtin.systemd_service:
     name: systemd-journald.service
     daemon_reload: true
@@ -11,24 +11,84 @@
     masked: false
     state: started
   when:
-    - cis_ubuntu2404_rule_6_1_1_1
+    - cis_ubuntu2404_rule_6_1_1_1_1
   tags:
-    - rule_6_1_1
+    - rule_6_1_1_1
     - server_l1
     - workstation_l1
 
-- name: "SECTION6 | 6.1.1.2 | Ensure journald log file access is configured"
+- name: "SECTION6 | 6.1.1.1.2 | Ensure systemd-journal-remote service is not in use"
   when:
-    - cis_ubuntu2404_rule_6_1_1_2
+    - cis_ubuntu2404_rule_6_1_1_1_2
+    - cis_ubuntu2404_preferred_capturing_log_method == "journald"
   tags:
-    - rule_6_1_1
+    - rule_6_1_1_1
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION6 | 6.1.1.2 | Ensure journald log file access is configured | set tmpfiles_config_file fact"
+    - name: "SECTION6 | 6.1.1.1.2 | Ensure systemd-journal-remote service is not in use | check service available"
+      ansible.builtin.shell: >
+        set -o pipefail &&
+        systemctl show systemd-journal-remote.service | grep -E 'LoadState|ActiveState' | cut -d = -f 2 | tr -d '\n'
+      args:
+        executable: "{{ cis_ubuntu2404_shell_executable }}"
+      register: service_status_systemd_journal_remote
+      changed_when: false
+      check_mode: false
+    - name: "SECTION6 | 6.1.1.1.2 | Ensure systemd-journal-remote service is not in use | disable services"
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        daemon_reload: true
+        enabled: false
+        masked: true
+        state: stopped
+      with_items:
+        - systemd-journal-remote.socket
+        - systemd-journal-remote.service
+      when:
+        - service_status_systemd_journal_remote.stdout in ('loadedactive','loadedinactive')
+
+# ------------------------------------------------------------------------------
+
+- name: "SECTION6 | 6.1.1.1.3 | Ensure journald is configured to send logs to rsyslog"
+  ansible.builtin.lineinfile:
+    dest: /etc/systemd/journald.conf
+    regexp: "{{ item.reg }}"
+    line: "{{ item.line }}"
+    insertafter: "{{ item.insertafter }}"
+    state: present
+    create: true
+    owner: root
+    group: root
+    mode: "0640"
+  with_items:
+    - reg: "\\[Journal\\]"
+      line: "[Journal]"
+      insertafter: "EOF"
+    - reg: "{{ cis_ubuntu2404_regex_base_search }}ForwardToSyslog{{ cis_ubuntu2404_regex_base_search_equals }}"
+      line: "ForwardToSyslog=yes"
+      insertafter: "\\[Journal\\]"
+  notify: Restart systemd-journald
+  when:
+    - cis_ubuntu2404_rule_6_1_1_1_3
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_1_1
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION6 | 6.1.1.1.4 | Ensure journald log file access is configured"
+  when:
+    - cis_ubuntu2404_rule_6_1_1_1_4
+  tags:
+    - rule_6_1_1_1
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION6 | 6.1.1.1.4 | Ensure journald log file access is configured | set tmpfiles_config_file fact"
       ansible.builtin.set_fact:
         tmpfiles_config_file: /usr/lib/tmpfiles.d/systemd.conf
-    - name: "SECTION6 | 6.1.1.2 | Ensure journald log file access is configured | render adjusted tmpfiles (for f/d)"
+    - name: "SECTION6 | 6.1.1.1.4 | Ensure journald log file access is configured | render adjusted tmpfiles (for f/d)"
       ansible.builtin.shell: |
         set -o pipefail &&
         cat {{ tmpfiles_config_file }} | awk -v fmode="{{ cis_ubuntu2404_section6_mode_file }}" -v rmode="{{ cis_ubuntu2404_section6_mode_dir }}" -v dmode="{{ cis_ubuntu2404_section6_mode_dir_default }}" '
@@ -50,7 +110,7 @@
       register: tmpfiles_rendered
       changed_when: false
       check_mode: false
-    - name: "SECTION6 | 6.1.1.2 | Ensure journald log file access is configured | write new '/etc/tmpfiles.d/systemd.conf'"
+    - name: "SECTION6 | 6.1.1.1.4 | Ensure journald log file access is configured | write new '/etc/tmpfiles.d/systemd.conf'"
       ansible.builtin.copy:
         dest: /etc/tmpfiles.d/systemd.conf
         content: "{{ tmpfiles_rendered.stdout | default('') ~ '\n' }}"
@@ -59,7 +119,7 @@
         mode: "0640"
       tags:
         - molecule-idempotence-notest
-    - name: "SECTION6 | 6.1.1.2 | Ensure journald log file access is configured | apply tmpfiles with systemd-tmpfiles"
+    - name: "SECTION6 | 6.1.1.1.4 | Ensure journald log file access is configured | apply tmpfiles with systemd-tmpfiles"
       ansible.builtin.command: systemd-tmpfiles --create /etc/tmpfiles.d/systemd.conf
       register: tmpfiles_applied
       changed_when: "'Created' in tmpfiles_applied.stdout or tmpfiles_applied.rc == 0"
@@ -67,7 +127,7 @@
       tags:
         - molecule-idempotence-notest
 
-- name: "SECTION6 | 6.1.1.3 | Ensure journald log file rotation is configured"
+- name: "SECTION6 | 6.1.1.1.5 | Ensure journald log file rotation is configured"
   ansible.builtin.lineinfile:
     dest: /etc/systemd/journald.conf
     regexp: "{{ item.reg }}"
@@ -99,29 +159,271 @@
       insertafter: "\\[Journal\\]"
   notify: Restart systemd-journald
   when:
-    - cis_ubuntu2404_rule_6_1_1_3
+    - cis_ubuntu2404_rule_6_1_1_1_5
   tags:
-    - rule_6_1_1
+    - rule_6_1_1_1
     - server_l1
     - workstation_l1
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION6 | 6.1.2.1.1 | Ensure systemd-journal-remote is installed"
+- name: "SECTION6 | 6.1.1.1.6 | Ensure journald Storage is configured"
+  ansible.builtin.lineinfile:
+    dest: /etc/systemd/journald.conf
+    regexp: "{{ item.reg }}"
+    line: "{{ item.line }}"
+    insertafter: "{{ item.insertafter }}"
+    state: present
+    create: true
+    owner: root
+    group: root
+    mode: "0640"
+  with_items:
+    - reg: "\\[Journal\\]"
+      line: "[Journal]"
+      insertafter: "EOF"
+    - reg: "{{ cis_ubuntu2404_regex_base_search }}Storage{{ cis_ubuntu2404_regex_base_search_equals }}"
+      line: "Storage=persistent"
+      insertafter: "\\[Journal\\]"
+  notify: Restart systemd-journald
+  when:
+    - cis_ubuntu2404_rule_6_1_1_1_6
+  tags:
+    - rule_6_1_1_1
+    - server_l1
+    - workstation_l1
+
+# ------------------------------------------------------------------------------
+
+- name: "SECTION6 | 6.1.1.1.7 | Ensure journald Compress is configured"
+  ansible.builtin.lineinfile:
+    dest: /etc/systemd/journald.conf
+    regexp: "{{ item.reg }}"
+    line: "{{ item.line }}"
+    insertafter: "{{ item.insertafter }}"
+    state: present
+    create: true
+    owner: root
+    group: root
+    mode: "0640"
+  with_items:
+    - reg: "\\[Journal\\]"
+      line: "[Journal]"
+      insertafter: "EOF"
+    - reg: "{{ cis_ubuntu2404_regex_base_search }}Compress{{ cis_ubuntu2404_regex_base_search_equals }}"
+      line: "Compress=yes"
+      insertafter: "\\[Journal\\]"
+  notify: Restart systemd-journald
+  when:
+    - cis_ubuntu2404_rule_6_1_1_1_7
+  tags:
+    - rule_6_1_1_1
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION6 | 6.1.2.1 | Ensure rsyslog is installed"
+  ansible.builtin.apt:
+    name: rsyslog
+    state: present
+    force_apt_get: true
+  when:
+    - cis_ubuntu2404_rule_6_1_2_1
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION6 | 6.1.2.2 | Ensure rsyslog service is enabled and active"
+  ansible.builtin.systemd:
+    name: rsyslog
+    daemon_reload: true
+    enabled: true
+    masked: false
+    state: started
+  when:
+    - cis_ubuntu2404_rule_6_1_2_2
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION6 | 6.1.2.3 | Ensure rsyslog log file creation mode is configured"
+  ansible.builtin.lineinfile:
+    dest: /etc/rsyslog.conf
+    regexp: "{{ cis_ubuntu2404_regex_base_search }}\\$FileCreateMode"
+    line: "$FileCreateMode 0640"
+    state: present
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rsyslog
+  when:
+    - cis_ubuntu2404_rule_6_1_2_3
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION6 | 6.1.2.4 | Ensure rsyslog logging is configured"
+  ansible.builtin.template:
+    src: rsyslog/60-rsyslog.conf.j2
+    dest: /etc/rsyslog.d/60-rsyslog.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rsyslog
+  when:
+    - cis_ubuntu2404_rule_6_1_2_4
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION6 | 6.1.2.5 | Ensure rsyslog is configured to send logs to a remote log host"
+  when:
+    - cis_ubuntu2404_rule_6_1_2_5
+  tags:
+    - rule_6_1_2
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION6 | 6.1.2.5 | Ensure rsyslog is configured to send logs to a remote log host | configure forwarding"
+      ansible.builtin.template:
+        src: rsyslog/61-rsyslog-remote.conf.j2
+        dest: /etc/rsyslog.d/61-rsyslog-remote.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart rsyslog
+      when:
+        - cis_ubuntu2404_set_rsyslog_remote | bool
+        - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+    - name: "SECTION6 | 6.1.2.5 | Ensure rsyslog is configured to send logs to a remote log host | remove inactive forwarding"
+      ansible.builtin.file:
+        path: /etc/rsyslog.d/61-rsyslog-remote.conf
+        state: absent
+      notify: Restart rsyslog
+      when:
+        - not cis_ubuntu2404_set_rsyslog_remote | bool or cis_ubuntu2404_preferred_capturing_log_method != "rsyslog"
+
+- name: "SECTION6 | 6.1.2.6 | Ensure rsyslog is not configured to receive logs from a remote client"
+  ansible.builtin.lineinfile:
+    dest: /etc/rsyslog.conf
+    regexp: "{{ item.reg }}"
+    line: "{{ item.line }}"
+    state: present
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  with_items:
+    - reg: '^\s*#?\s*module\(load="imtcp"\)'
+      line: '#module(load="imtcp")'
+    - reg: '^\s*#?\s*input\(type="imtcp" port="514"\)'
+      line: '#input(type="imtcp" port="514")'
+  notify: Restart rsyslog
+  when:
+    - cis_ubuntu2404_rule_6_1_2_6
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION6 | 6.1.2.7 | Ensure logrotate is configured"
+  ansible.builtin.template:
+    src: rsyslog/logrotate.conf.j2
+    dest: /etc/logrotate.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rsyslog
+  when:
+    - cis_ubuntu2404_rule_6_1_2_7
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l1
+    - workstation_l1
+
+# Run this after the selected logging service has been configured.
+
+- name: "SECTION6 | 6.1.2.8 | Ensure rsyslog-gnutls is installed"
+  ansible.builtin.apt:
+    name: rsyslog-gnutls
+    state: present
+    force_apt_get: true
+  when:
+    - cis_ubuntu2404_rule_6_1_2_8
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.1.2.9 | Ensure rsyslog forwarding uses gtls"
+  ansible.builtin.template:
+    src: rsyslog/61-rsyslog-remote.conf.j2
+    dest: /etc/rsyslog.d/61-rsyslog-remote.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rsyslog
+  when:
+    - cis_ubuntu2404_rule_6_1_2_9
+    - cis_ubuntu2404_set_rsyslog_remote | bool
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.1.2.10 | Ensure rsyslog CA certificates are configured"
+  when:
+    - cis_ubuntu2404_rule_6_1_2_10
+    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
+  tags:
+    - rule_6_1_2
+    - server_l2
+    - workstation_l2
+  block:
+    - name: "SECTION6 | 6.1.2.10 | Ensure rsyslog CA certificates are configured | stat CA file"
+      ansible.builtin.stat:
+        path: "{{ cis_ubuntu2404_rsyslog_ca_file }}"
+      register: cis_ubuntu2404_rsyslog_ca_file_stat
+    - name: "SECTION6 | 6.1.2.10 | Ensure rsyslog CA certificates are configured | print info"
+      ansible.builtin.debug:
+        msg: |
+          {{ cis_ubuntu2404_print_info_prefix }}
+          Verify that '{{ cis_ubuntu2404_rsyslog_ca_file }}' is a valid CA certificate file.
+          Set 'cis_ubuntu2404_rsyslog_ca_file' to the CA used by your remote log host.
+          exists: {{ cis_ubuntu2404_rsyslog_ca_file_stat.stat.exists | default(false) }}
+          {{ cis_ubuntu2404_print_info_suffix }}
+
+# ------------------------------------------------------------------------------
+
+# ------------------------------------------------------------------------------
+
+- name: "SECTION6 | 6.1.4.1 | EXTENDED | Ensure systemd-journal-remote is installed"
   ansible.builtin.apt:
     name: systemd-journal-remote
     state: present
     force_apt_get: true
   when:
-    - cis_ubuntu2404_rule_6_1_2_1_1
+    - cis_ubuntu2404_rule_6_1_4_1
     - cis_ubuntu2404_set_journal_upload | bool
     - cis_ubuntu2404_preferred_capturing_log_method == "journald"
   tags:
-    - rule_6_1_2_1
+    - rule_6_1_4
     - server_l1
     - workstation_l1
 
-- name: "SECTION6 | 6.1.2.1.2 | Ensure systemd-journal-upload authentication is configured"
+- name: "SECTION6 | 6.1.4.2 | EXTENDED | Ensure systemd-journal-upload authentication is configured"
   ansible.builtin.lineinfile:
     dest: /etc/systemd/journal-upload.conf
     regexp: "{{ item.reg }}"
@@ -150,318 +452,44 @@
       insertafter: "\\[Upload\\]"
   notify: Restart systemd-journal-upload
   when:
-    - cis_ubuntu2404_rule_6_1_2_1_2
+    - cis_ubuntu2404_rule_6_1_4_2
     - cis_ubuntu2404_set_journal_upload | bool
     - cis_ubuntu2404_set_journal_upload_url is defined
     - cis_ubuntu2404_set_journal_upload_url is not none
     - cis_ubuntu2404_preferred_capturing_log_method == "journald"
   tags:
-    - rule_6_1_2_1
+    - rule_6_1_4
     - server_l1
     - workstation_l1
 
-- name: "SECTION6 | 6.1.2.1.3 | Ensure systemd-journal-upload is enabled and active"
+- name: "SECTION6 | 6.1.4.3 | EXTENDED | Ensure systemd-journal-upload is enabled and active"
   ansible.builtin.systemd_service:
     name: systemd-journal-upload.service
     enabled: true
     masked: false
     state: started
   when:
-    - cis_ubuntu2404_rule_6_1_2_1_3
+    - cis_ubuntu2404_rule_6_1_4_3
     - cis_ubuntu2404_set_journal_upload | bool
     - cis_ubuntu2404_set_journal_upload_url is defined
     - cis_ubuntu2404_set_journal_upload_url is not none
     - cis_ubuntu2404_preferred_capturing_log_method == "journald"
   tags:
-    - rule_6_1_2_1
+    - rule_6_1_4
     - server_l1
     - workstation_l1
 
-- name: "SECTION6 | 6.1.2.1.4 | Ensure systemd-journal-remote service is not in use"
+- name: "SECTION6 | 6.1.4.4 | EXTENDED | Ensure only one logging system is in use"
   when:
-    - cis_ubuntu2404_rule_6_1_2_1_4
-    - cis_ubuntu2404_preferred_capturing_log_method == "journald"
+    - cis_ubuntu2404_rule_6_1_4_4
   tags:
-    - rule_6_1_2_1
+    - rule_6_1_4
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION6 | 6.1.2.1.4 | Ensure systemd-journal-remote service is not in use | check service available"
-      ansible.builtin.shell: >
-        set -o pipefail &&
-        systemctl show systemd-journal-remote.service | grep -E 'LoadState|ActiveState' | cut -d = -f 2 | tr -d '\n'
-      args:
-        executable: "{{ cis_ubuntu2404_shell_executable }}"
-      register: service_status_systemd_journal_remote
-      changed_when: false
-      check_mode: false
-    - name: "SECTION6 | 6.1.2.1.4 | Ensure systemd-journal-remote service is not in use | disable services"
-      ansible.builtin.systemd_service:
-        name: "{{ item }}"
-        daemon_reload: true
-        enabled: false
-        masked: true
-        state: stopped
-      with_items:
-        - systemd-journal-remote.socket
-        - systemd-journal-remote.service
-      when:
-        - service_status_systemd_journal_remote.stdout in ('loadedactive','loadedinactive')
-
-# ------------------------------------------------------------------------------
-
-- name: "SECTION6 | 6.1.2.2 | Ensure journald ForwardToSyslog is disabled"
-  ansible.builtin.lineinfile:
-    dest: /etc/systemd/journald.conf
-    regexp: "{{ item.reg }}"
-    line: "{{ item.line }}"
-    insertafter: "{{ item.insertafter }}"
-    state: present
-    create: true
-    owner: root
-    group: root
-    mode: "0640"
-  with_items:
-    - reg: "\\[Journal\\]"
-      line: "[Journal]"
-      insertafter: "EOF"
-    - reg: "{{ cis_ubuntu2404_regex_base_search }}ForwardToSyslog{{ cis_ubuntu2404_regex_base_search_equals }}"
-      line: "ForwardToSyslog=no"
-      insertafter: "\\[Journal\\]"
-  notify: Restart systemd-journald
-  when:
-    - cis_ubuntu2404_rule_6_1_2_2
-    - cis_ubuntu2404_preferred_capturing_log_method == "journald"
-  tags:
-    - rule_6_1_2
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION6 | 6.1.2.3 | Ensure journald Compress is configured"
-  ansible.builtin.lineinfile:
-    dest: /etc/systemd/journald.conf
-    regexp: "{{ item.reg }}"
-    line: "{{ item.line }}"
-    insertafter: "{{ item.insertafter }}"
-    state: present
-    create: true
-    owner: root
-    group: root
-    mode: "0640"
-  with_items:
-    - reg: "\\[Journal\\]"
-      line: "[Journal]"
-      insertafter: "EOF"
-    - reg: "{{ cis_ubuntu2404_regex_base_search }}Compress{{ cis_ubuntu2404_regex_base_search_equals }}"
-      line: "Compress=yes"
-      insertafter: "\\[Journal\\]"
-  notify: Restart systemd-journald
-  when:
-    - cis_ubuntu2404_rule_6_1_2_3
-    - cis_ubuntu2404_preferred_capturing_log_method == "journald"
-  tags:
-    - rule_6_1_2
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION6 | 6.1.2.4 | Ensure journald Storage is configured"
-  ansible.builtin.lineinfile:
-    dest: /etc/systemd/journald.conf
-    regexp: "{{ item.reg }}"
-    line: "{{ item.line }}"
-    insertafter: "{{ item.insertafter }}"
-    state: present
-    create: true
-    owner: root
-    group: root
-    mode: "0640"
-  with_items:
-    - reg: "\\[Journal\\]"
-      line: "[Journal]"
-      insertafter: "EOF"
-    - reg: "{{ cis_ubuntu2404_regex_base_search }}Storage{{ cis_ubuntu2404_regex_base_search_equals }}"
-      line: "Storage=persistent"
-      insertafter: "\\[Journal\\]"
-  notify: Restart systemd-journald
-  when:
-    - cis_ubuntu2404_rule_6_1_2_4
-    - cis_ubuntu2404_preferred_capturing_log_method == "journald"
-  tags:
-    - rule_6_1_2
-    - server_l1
-    - workstation_l1
-
-# ------------------------------------------------------------------------------
-
-- name: "SECTION6 | 6.1.3.1 | Ensure rsyslog is installed"
-  ansible.builtin.apt:
-    name: rsyslog
-    state: present
-    force_apt_get: true
-  when:
-    - cis_ubuntu2404_rule_6_1_3_1
-    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
-  tags:
-    - rule_6_1_3
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION6 | 6.1.3.2 | Ensure rsyslog service is enabled and active"
-  ansible.builtin.systemd:
-    name: rsyslog
-    daemon_reload: true
-    enabled: true
-    masked: false
-    state: started
-  when:
-    - cis_ubuntu2404_rule_6_1_3_2
-    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
-  tags:
-    - rule_6_1_3
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION6 | 6.1.3.3 | Ensure journald is configured to send logs to rsyslog"
-  ansible.builtin.lineinfile:
-    dest: /etc/systemd/journald.conf
-    regexp: "{{ item.reg }}"
-    line: "{{ item.line }}"
-    insertafter: "{{ item.insertafter }}"
-    state: present
-    create: true
-    owner: root
-    group: root
-    mode: "0640"
-  with_items:
-    - reg: "\\[Journal\\]"
-      line: "[Journal]"
-      insertafter: "EOF"
-    - reg: "{{ cis_ubuntu2404_regex_base_search }}ForwardToSyslog{{ cis_ubuntu2404_regex_base_search_equals }}"
-      line: "ForwardToSyslog=yes"
-      insertafter: "\\[Journal\\]"
-  notify: Restart systemd-journald
-  when:
-    - cis_ubuntu2404_rule_6_1_3_3
-    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
-  tags:
-    - rule_6_1_3
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION6 | 6.1.3.4 | Ensure rsyslog log file creation mode is configured"
-  ansible.builtin.lineinfile:
-    dest: /etc/rsyslog.conf
-    regexp: "{{ cis_ubuntu2404_regex_base_search }}\\$FileCreateMode"
-    line: "$FileCreateMode 0640"
-    state: present
-    create: true
-    owner: root
-    group: root
-    mode: "0644"
-  notify: Restart rsyslog
-  when:
-    - cis_ubuntu2404_rule_6_1_3_4
-    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
-  tags:
-    - rule_6_1_3
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION6 | 6.1.3.5 | Ensure rsyslog logging is configured"
-  ansible.builtin.template:
-    src: rsyslog/60-rsyslog.conf.j2
-    dest: /etc/rsyslog.d/60-rsyslog.conf
-    owner: root
-    group: root
-    mode: "0644"
-  notify: Restart rsyslog
-  when:
-    - cis_ubuntu2404_rule_6_1_3_5
-    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
-  tags:
-    - rule_6_1_3
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION6 | 6.1.3.6 | Ensure rsyslog is configured to send logs to a remote log host"
-  when:
-    - cis_ubuntu2404_rule_6_1_3_6
-  tags:
-    - rule_6_1_3
-    - server_l1
-    - workstation_l1
-  block:
-    - name: "SECTION6 | 6.1.3.6 | Ensure rsyslog is configured to send logs to a remote log host | configure forwarding"
-      ansible.builtin.template:
-        src: rsyslog/61-rsyslog-remote.conf.j2
-        dest: /etc/rsyslog.d/61-rsyslog-remote.conf
-        owner: root
-        group: root
-        mode: "0644"
-      notify: Restart rsyslog
-      when:
-        - cis_ubuntu2404_set_rsyslog_remote | bool
-        - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
-    - name: "SECTION6 | 6.1.3.6 | Ensure rsyslog is configured to send logs to a remote log host | remove inactive forwarding"
-      ansible.builtin.file:
-        path: /etc/rsyslog.d/61-rsyslog-remote.conf
-        state: absent
-      notify: Restart rsyslog
-      when:
-        - not cis_ubuntu2404_set_rsyslog_remote | bool or cis_ubuntu2404_preferred_capturing_log_method != "rsyslog"
-
-- name: "SECTION6 | 6.1.3.7 | Ensure rsyslog is not configured to receive logs from a remote client"
-  ansible.builtin.lineinfile:
-    dest: /etc/rsyslog.conf
-    regexp: "{{ item.reg }}"
-    line: "{{ item.line }}"
-    state: present
-    create: true
-    owner: root
-    group: root
-    mode: "0644"
-  with_items:
-    - reg: '^\s*#?\s*module\(load="imtcp"\)'
-      line: '#module(load="imtcp")'
-    - reg: '^\s*#?\s*input\(type="imtcp" port="514"\)'
-      line: '#input(type="imtcp" port="514")'
-  notify: Restart rsyslog
-  when:
-    - cis_ubuntu2404_rule_6_1_3_7
-    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
-  tags:
-    - rule_6_1_3
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION6 | 6.1.3.8 | Ensure logrotate is configured"
-  ansible.builtin.template:
-    src: rsyslog/logrotate.conf.j2
-    dest: /etc/logrotate.conf
-    owner: root
-    group: root
-    mode: "0644"
-  notify: Restart rsyslog
-  when:
-    - cis_ubuntu2404_rule_6_1_3_8
-    - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
-  tags:
-    - rule_6_1_3
-    - server_l1
-    - workstation_l1
-
-# Run this after the selected logging service has been configured.
-- name: "SECTION6 | 6.1.1.4 | Ensure only one logging system is in use"
-  when:
-    - cis_ubuntu2404_rule_6_1_1_4
-  tags:
-    - rule_6_1_1
-    - server_l1
-    - workstation_l1
-  block:
-    - name: "SECTION6 | 6.1.1.4 | Ensure only one logging system is in use | gather service facts"
+    - name: "SECTION6 | 6.1.4.4 | EXTENDED | Ensure only one logging system is in use | gather service facts"
       ansible.builtin.service_facts:
-    - name: "SECTION6 | 6.1.1.4 | Ensure only one logging system is in use | stop rsyslog when journald is selected"
+    - name: "SECTION6 | 6.1.4.4 | EXTENDED | Ensure only one logging system is in use | stop rsyslog when journald is selected"
       ansible.builtin.systemd_service:
         name: rsyslog.service
         enabled: false
@@ -472,9 +500,9 @@
         - >-
           ansible_facts.services['rsyslog.service'].state == 'running'
           or ansible_facts.services['rsyslog.service'].status == 'enabled'
-    - name: "SECTION6 | 6.1.1.4 | Ensure only one logging system is in use | refresh service facts"
+    - name: "SECTION6 | 6.1.4.4 | EXTENDED | Ensure only one logging system is in use | refresh service facts"
       ansible.builtin.service_facts:
-    - name: "SECTION6 | 6.1.1.4 | Ensure only one logging system is in use | verify selected logging service is active"
+    - name: "SECTION6 | 6.1.4.4 | EXTENDED | Ensure only one logging system is in use | verify selected logging service is active"
       ansible.builtin.assert:
         that:
           - >-
@@ -487,53 +515,6 @@
         fail_msg: >-
           The selected logging system is not the only active backend. Review
           cis_ubuntu2404_preferred_capturing_log_method and the service states.
-
-# ------------------------------------------------------------------------------
-
-- name: "SECTION6 | 6.1.4.1 | Ensure access to all logfiles has been configured"
-  when:
-    - cis_ubuntu2404_rule_6_1_4_1
-  tags:
-    - rule_6_1_4
-    - server_l1
-    - workstation_l1
-    - molecule-idempotence-notest
-  block:
-    - name: "SECTION6 | 6.1.4.1 | Ensure access to all logfiles has been configured | find all files under '/var/log/'"
-      ansible.builtin.find:
-        paths: /var/log/
-        file_type: file
-        recurse: true
-      register: cis_ubuntu2404_logfiles
-    - name: "SECTION6 | 6.1.4.1 | Ensure access to all logfiles has been configured | set logfile access"
-      ansible.builtin.file:
-        path: "{{ item.path }}"
-        state: file
-        owner: "{{ matching_entry.owner | default('root') }}"
-        group: "{{ matching_entry.group | default('adm') }}"
-        mode: "{{ matching_entry.mode | default('0640') }}"
-      loop: "{{ cis_ubuntu2404_logfiles.files }}"
-      loop_control:
-        label: "{{ item.path }} :: {{ matching_entry.owner | default('root') }}:{{ matching_entry.group | default('adm') }} :: {{ matching_entry.mode | default('0640') }}"
-      vars:
-        filename: "{{ item.path | basename }}"
-        parentdir: "{{ item.path | dirname | basename }}"
-        matching_entry: >-
-          {%- set ns = namespace(found={}) -%}
-          {%- for entry in cis_ubuntu2404_logfiles_access -%}
-            {%- if not ns.found -%}
-              {%- if entry.foldername is defined -%}
-                {%- if parentdir == entry.foldername and filename is match(entry.files) -%}
-                  {%- set ns.found = entry -%}
-                {%- endif -%}
-              {%- else -%}
-                {%- if filename is match(entry.files) -%}
-                  {%- set ns.found = entry -%}
-                {%- endif -%}
-              {%- endif -%}
-            {%- endif -%}
-          {%- endfor -%}
-          {{ ns.found }}
 
 # ------------------------------------------------------------------------------
 
@@ -587,7 +568,7 @@
         replace: "audit=1"
       notify: Update-grub
 
-- name: "SECTION6 | 6.2.1.4 | Ensure audit_backlog_limit is sufficient"
+- name: "SECTION6 | 6.2.1.4 | Ensure audit_backlog_limit is configured"
   when:
     - cis_ubuntu2404_rule_6_2_1_4
   tags:
@@ -595,13 +576,13 @@
     - server_l2
     - workstation_l2
   block:
-    - name: "SECTION6 | 6.2.1.4 | Ensure audit_backlog_limit is sufficient | grub add"
+    - name: "SECTION6 | 6.2.1.4 | Ensure audit_backlog_limit is configured | grub add"
       ansible.builtin.replace:
         path: "{{ cis_ubuntu2404_default_grub_file }}"
         regexp: '^(GRUB_CMDLINE_LINUX=\"(?!.*audit_backlog_limit=)[^\"]*)(\".*)'
         replace: "\\1 audit_backlog_limit={{ cis_ubuntu2404_audit_backlog_limit }}\\2"
       notify: Update-grub
-    - name: "SECTION6 | 6.2.1.4 | Ensure audit_backlog_limit is sufficient | grub replace"
+    - name: "SECTION6 | 6.2.1.4 | Ensure audit_backlog_limit is configured | grub replace"
       ansible.builtin.replace:
         path: "{{ cis_ubuntu2404_default_grub_file }}"
         regexp: 'audit_backlog_limit=\d+'
@@ -754,7 +735,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.5 | Ensure events that modify the system's network environment are collected"
+- name: "SECTION6 | 6.2.3.5 | Ensure events that modify sethostname and setdomainname are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_5.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_5.rules
@@ -769,36 +750,22 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.6 | Ensure use of privileged commands are collected"
+- name: "SECTION6 | 6.2.3.6 | Ensure events that modify /etc/issue and /etc/issue.net are collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_6.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_6.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
   when:
     - cis_ubuntu2404_rule_6_2_3_6
   tags:
     - rule_6_2_3
     - server_l2
     - workstation_l2
-    - molecule-idempotence-notest
-  block:
-    - name: "SECTION6 | 6.2.3.6 | Ensure use of privileged commands are collected | get list of setuid/setguid binaries"
-      ansible.builtin.shell: |
-        set -o pipefail
-        for PARTITION in $(findmnt -n -l -k -it "$(awk '/nodev/ { print $2 }' /proc/filesystems | paste -sd,)" | grep -Pv "noexec|nosuid" | awk '{print $1}'); do
-          find "${PARTITION}" -xdev -perm /6000 -type f 2>/dev/null
-        done
-      args:
-        executable: "{{ cis_ubuntu2404_shell_executable }}"
-      register: cis_ubuntu2404_audit_proc_paths
-      changed_when: false
-      check_mode: false
-    - name: "SECTION6 | 6.2.3.6 | Ensure use of privileged commands are collected | set rule"
-      ansible.builtin.template:
-        src: audit/cis_6_2_3_6.rules.j2
-        dest: /etc/audit/rules.d/cis_6_2_3_6.rules
-        owner: root
-        group: root
-        mode: "0640"
-      notify: Load audit rules
 
-- name: "SECTION6 | 6.2.3.7 | Ensure unsuccessful file access attempts are collected"
+- name: "SECTION6 | 6.2.3.7 | Ensure events that modify /etc/hosts and /etc/hostname are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_7.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_7.rules
@@ -813,7 +780,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.8 | Ensure events that modify user/group information are collected"
+- name: "SECTION6 | 6.2.3.8 | Ensure events that modify /etc/network and /etc/networks are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_8.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_8.rules
@@ -828,7 +795,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.9 | Ensure discretionary access control permission modification events are collected"
+- name: "SECTION6 | 6.2.3.9 | Ensure events that modify /etc/netplan are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_9.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_9.rules
@@ -843,22 +810,36 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.10 | Ensure successful file system mounts are collected"
-  ansible.builtin.template:
-    src: audit/cis_6_2_3_10.rules.j2
-    dest: /etc/audit/rules.d/cis_6_2_3_10.rules
-    owner: root
-    group: root
-    mode: "0640"
-  notify: Load audit rules
+- name: "SECTION6 | 6.2.3.10 | Ensure use of privileged commands are collected"
   when:
     - cis_ubuntu2404_rule_6_2_3_10
   tags:
     - rule_6_2_3
     - server_l2
     - workstation_l2
+    - molecule-idempotence-notest
+  block:
+    - name: "SECTION6 | 6.2.3.10 | Ensure use of privileged commands are collected | get list of setuid/setguid binaries"
+      ansible.builtin.shell: |
+        set -o pipefail
+        for PARTITION in $(findmnt -n -l -k -it "$(awk '/nodev/ { print $2 }' /proc/filesystems | paste -sd,)" | grep -Pv "noexec|nosuid" | awk '{print $1}'); do
+          find "${PARTITION}" -xdev -perm /6000 -type f 2>/dev/null
+        done
+      args:
+        executable: "{{ cis_ubuntu2404_shell_executable }}"
+      register: cis_ubuntu2404_audit_proc_paths
+      changed_when: false
+      check_mode: false
+    - name: "SECTION6 | 6.2.3.10 | Ensure use of privileged commands are collected | set rule"
+      ansible.builtin.template:
+        src: audit/cis_6_2_3_10.rules.j2
+        dest: /etc/audit/rules.d/cis_6_2_3_10.rules
+        owner: root
+        group: root
+        mode: "0640"
+      notify: Load audit rules
 
-- name: "SECTION6 | 6.2.3.11 | Ensure session initiation information is collected"
+- name: "SECTION6 | 6.2.3.11 | Ensure events that modify /etc/group information are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_11.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_11.rules
@@ -873,7 +854,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.12 | Ensure login and logout events are collected"
+- name: "SECTION6 | 6.2.3.12 | Ensure events that modify /etc/passwd information are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_12.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_12.rules
@@ -888,7 +869,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.13 | Ensure file deletion events by users are collected"
+- name: "SECTION6 | 6.2.3.13 | Ensure events that modify /etc/shadow and /etc/gshadow are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_13.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_13.rules
@@ -903,7 +884,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.14 | Ensure events that modify the system's Mandatory Access Controls are collected"
+- name: "SECTION6 | 6.2.3.14 | Ensure events that modify /etc/security/opasswd are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_14.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_14.rules
@@ -918,7 +899,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.15 | Ensure successful and unsuccessful attempts to use the chcon command are recorded"
+- name: "SECTION6 | 6.2.3.15 | Ensure events that modify /etc/nsswitch.conf file are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_15.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_15.rules
@@ -933,7 +914,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.16 | Ensure successful and unsuccessful attempts to use the setfacl command are recorded"
+- name: "SECTION6 | 6.2.3.16 | Ensure events that modify /etc/pam.conf and /etc/pam.d/ information are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_16.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_16.rules
@@ -948,7 +929,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.17 | Ensure successful and unsuccessful attempts to use the chacl command are recorded"
+- name: "SECTION6 | 6.2.3.17 | Ensure unsuccessful file access attempts are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_17.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_17.rules
@@ -963,7 +944,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.18 | Ensure successful and unsuccessful attempts to use the usermod command are recorded"
+- name: "SECTION6 | 6.2.3.18 | Ensure discretionary access control permission modification events are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_18.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_18.rules
@@ -978,7 +959,7 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.19 | Ensure kernel module loading unloading and modification is collected"
+- name: "SECTION6 | 6.2.3.19 | Ensure successful file system mounts are collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_19.rules.j2
     dest: /etc/audit/rules.d/cis_6_2_3_19.rules
@@ -993,10 +974,10 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.20 | Ensure the audit configuration is immutable"
+- name: "SECTION6 | 6.2.3.20 | Ensure session initiation information is collected"
   ansible.builtin.template:
     src: audit/cis_6_2_3_20.rules.j2
-    dest: /etc/audit/rules.d/zz-cis_6_2_3_20.rules
+    dest: /etc/audit/rules.d/cis_6_2_3_20.rules
     owner: root
     group: root
     mode: "0640"
@@ -1008,31 +989,168 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.3.21 | Ensure the running and on disk configuration is the same"
+- name: "SECTION6 | 6.2.3.21 | Ensure login and logout events are collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_21.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_21.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
   when:
     - cis_ubuntu2404_rule_6_2_3_21
   tags:
     - rule_6_2_3
     - server_l2
     - workstation_l2
+
+- name: "SECTION6 | 6.2.3.22 | Ensure file deletion events by users are collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_22.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_22.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+  when:
+    - cis_ubuntu2404_rule_6_2_3_22
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.2.3.23 | Ensure events that modify the system's Mandatory Access Controls are collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_23.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_23.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+  when:
+    - cis_ubuntu2404_rule_6_2_3_23
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.2.3.24 | Ensure successful and unsuccessful attempts to use the chcon command are collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_24.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_24.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+  when:
+    - cis_ubuntu2404_rule_6_2_3_24
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.2.3.25 | Ensure successful and unsuccessful attempts to use the setfacl command are collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_25.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_25.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+  when:
+    - cis_ubuntu2404_rule_6_2_3_25
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.2.3.26 | Ensure successful and unsuccessful attempts to use the chacl command are collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_26.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_26.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+  when:
+    - cis_ubuntu2404_rule_6_2_3_26
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.2.3.27 | Ensure successful and unsuccessful attempts to use the usermod command are collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_27.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_27.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+  when:
+    - cis_ubuntu2404_rule_6_2_3_27
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.2.3.28 | Ensure kernel module loading unloading and modification is collected"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_28.rules.j2
+    dest: /etc/audit/rules.d/cis_6_2_3_28.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+  when:
+    - cis_ubuntu2404_rule_6_2_3_28
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.2.3.29 | Ensure the audit configuration is immutable"
+  ansible.builtin.template:
+    src: audit/cis_6_2_3_29.rules.j2
+    dest: /etc/audit/rules.d/zz-cis_6_2_3_29.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+  when:
+    - cis_ubuntu2404_rule_6_2_3_29
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
+
+- name: "SECTION6 | 6.2.3.30 | Ensure the running and on disk configuration is the same"
+  when:
+    - cis_ubuntu2404_rule_6_2_3_30
+  tags:
+    - rule_6_2_3
+    - server_l2
+    - workstation_l2
   block:
-    - name: "SECTION6 | 6.2.3.21 | Ensure the running and on disk configuration is the same | check for rule drift"
+    - name: "SECTION6 | 6.2.3.30 | Ensure the running and on disk configuration is the same | check for rule drift"
       ansible.builtin.command: augenrules --check
       register: cis_ubuntu2404_audit_rules_check
       changed_when: false
       failed_when: false
       check_mode: false
-    - name: "SECTION6 | 6.2.3.21 | Ensure the running and on disk configuration is the same | print info"
+    - name: "SECTION6 | 6.2.3.30 | Ensure the running and on disk configuration is the same | print info"
       ansible.builtin.debug:
-        msg: >-
-          Manual check: compare the running rules (auditctl -l) with the on-disk
-          rules. augenrules --check returned rc={{ cis_ubuntu2404_audit_rules_check.rc }}
-          and {{ cis_ubuntu2404_audit_rules_check.stdout | default(cis_ubuntu2404_audit_rules_check.stderr, true) }}.
+        msg: |
+          {{ cis_ubuntu2404_print_info_prefix }}
+          Manual check: compare the running rules (auditctl -l) with the on-disk rules.
+          augenrules --check returned rc={{ cis_ubuntu2404_audit_rules_check.rc }} and
+          {{ cis_ubuntu2404_audit_rules_check.stdout | default(cis_ubuntu2404_audit_rules_check.stderr, true) }}.
           If rules differ, run augenrules --load; if audit is immutable, reboot.
+          {{ cis_ubuntu2404_print_info_suffix }}
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION6 | 6.2.4.0 | Ensure audit log_file is configured"
+- name: "SECTION6 | 6.2.4.0 | EXTENDED | Ensure audit log_file is configured"
   ansible.builtin.lineinfile:
     dest: /etc/audit/auditd.conf
     regexp: "{{ item.reg }}"
@@ -1053,23 +1171,23 @@
     - server_l2
     - workstation_l2
 
-- name: "SECTION6 | 6.2.4.1 | Ensure audit log files mode is configured"
+- name: "SECTION6 | 6.2.4.1 | Ensure the audit log file directory mode is configured"
   ansible.builtin.file:
-    path: "{{ cis_ubuntu2404_audit_log_path }}/audit.log"
-    state: touch
-    mode: "0640"
+    path: "{{ cis_ubuntu2404_audit_log_path }}"
+    state: directory
+    mode: "0750"
   when:
     - cis_ubuntu2404_rule_6_2_4_1
   tags:
     - rule_6_2_4
     - server_l2
     - workstation_l2
-    - molecule-idempotence-notest
 
-- name: "SECTION6 | 6.2.4.2 | Ensure audit log files owner is configured"
+- name: "SECTION6 | 6.2.4.2 | Ensure audit log files mode is configured"
   ansible.builtin.file:
     path: "{{ cis_ubuntu2404_audit_log_path }}/audit.log"
-    owner: root
+    state: touch
+    mode: "0640"
   when:
     - cis_ubuntu2404_rule_6_2_4_2
   tags:
@@ -1078,7 +1196,10 @@
     - workstation_l2
     - molecule-idempotence-notest
 
-- name: "SECTION6 | 6.2.4.3 | Ensure audit log files group owner is configured"
+- name: "SECTION6 | 6.2.4.3 | Ensure audit log files owner is configured"
+  ansible.builtin.file:
+    path: "{{ cis_ubuntu2404_audit_log_path }}/audit.log"
+    owner: root
   when:
     - cis_ubuntu2404_rule_6_2_4_3
   tags:
@@ -1086,8 +1207,17 @@
     - server_l2
     - workstation_l2
     - molecule-idempotence-notest
+
+- name: "SECTION6 | 6.2.4.4 | Ensure audit log files group owner is configured"
+  when:
+    - cis_ubuntu2404_rule_6_2_4_4
+  tags:
+    - rule_6_2_4
+    - server_l2
+    - workstation_l2
+    - molecule-idempotence-notest
   block:
-    - name: "SECTION6 | 6.2.4.3 | Ensure audit log files group owner is configured | auditd.conf log_group"
+    - name: "SECTION6 | 6.2.4.4 | Ensure audit log files group owner is configured | auditd.conf log_group"
       ansible.builtin.lineinfile:
         dest: /etc/audit/auditd.conf
         regexp: "{{ cis_ubuntu2404_regex_base_search }}log_group{{ cis_ubuntu2404_regex_base_search_equals }}"
@@ -1097,13 +1227,13 @@
         owner: root
         group: root
         mode: "0640"
-    - name: "SECTION6 | 6.2.4.3 | Ensure audit log files group owner is configured | set folder group"
+    - name: "SECTION6 | 6.2.4.4 | Ensure audit log files group owner is configured | set folder group"
       ansible.builtin.file:
         path: "{{ cis_ubuntu2404_audit_log_path }}"
         group: "{{ cis_ubuntu2404_audit_log_group }}"
         state: directory
         mode: "0750"
-    - name: "SECTION6 | 6.2.4.3 | Ensure audit log files group owner is configured | set files group"
+    - name: "SECTION6 | 6.2.4.4 | Ensure audit log files group owner is configured | set files group"
       ansible.builtin.shell: |
         set -o pipefail
         find {{ cis_ubuntu2404_audit_log_path }} -type f \( ! -group {{ cis_ubuntu2404_audit_log_group }} -a ! -group root \) -exec chgrp {{ cis_ubuntu2404_audit_log_group }} {} +
@@ -1112,18 +1242,6 @@
       # register: cis_ubuntu2404_audit_files_group_set
       changed_when: false
       check_mode: false
-
-- name: "SECTION6 | 6.2.4.4 | Ensure the audit log file directory mode is configured"
-  ansible.builtin.file:
-    path: "{{ cis_ubuntu2404_audit_log_path }}"
-    state: directory
-    mode: "0750"
-  when:
-    - cis_ubuntu2404_rule_6_2_4_4
-  tags:
-    - rule_6_2_4
-    - server_l2
-    - workstation_l2
 
 - name: "SECTION6 | 6.2.4.5 | Ensure audit configuration files mode is configured"
   when:
@@ -1145,6 +1263,8 @@
         path: "{{ item.path }}"
         mode: "0640"
       with_items: "{{ cis_ubuntu2404_audit_files_conf.files }}"
+      loop_control:
+        label: "{{ item.path }}"
     - name: "SECTION6 | 6.2.4.5 | Ensure audit configuration files mode is configured | find *.rules"
       ansible.builtin.find:
         paths: /etc/audit/
@@ -1157,6 +1277,8 @@
         path: "{{ item.path }}"
         mode: "0640"
       with_items: "{{ cis_ubuntu2404_audit_files_rules.files }}"
+      loop_control:
+        label: "{{ item.path }}"
 
 - name: "SECTION6 | 6.2.4.6 | Ensure audit configuration files owner is configured"
   when:
@@ -1178,6 +1300,8 @@
         path: "{{ item.path }}"
         owner: root
       with_items: "{{ cis_ubuntu2404_audit_files_conf.files }}"
+      loop_control:
+        label: "{{ item.path }}"
     - name: "SECTION6 | 6.2.4.6 | Ensure audit configuration files owner is configured | find *.rules"
       ansible.builtin.find:
         paths: /etc/audit/
@@ -1190,6 +1314,8 @@
         path: "{{ item.path }}"
         owner: root
       with_items: "{{ cis_ubuntu2404_audit_files_rules.files }}"
+      loop_control:
+        label: "{{ item.path }}"
 
 - name: "SECTION6 | 6.2.4.7 | Ensure audit configuration files group owner is configured"
   when:
@@ -1211,6 +1337,8 @@
         path: "{{ item.path }}"
         group: root
       with_items: "{{ cis_ubuntu2404_audit_files_conf.files }}"
+      loop_control:
+        label: "{{ item.path }}"
     - name: "SECTION6 | 6.2.4.7 | Ensure audit configuration files group owner is configured | find *.rules"
       ansible.builtin.find:
         paths: /etc/audit/
@@ -1223,6 +1351,8 @@
         path: "{{ item.path }}"
         group: root
       with_items: "{{ cis_ubuntu2404_audit_files_rules.files }}"
+      loop_control:
+        label: "{{ item.path }}"
 
 - name: "SECTION6 | 6.2.4.8 | Ensure audit tools mode is configured"
   ansible.builtin.file:
@@ -1354,3 +1484,50 @@
     - rule_6_3
     - server_l1
     - workstation_l1
+
+# Run last so the sweep also covers log files created by later section 6 tasks.
+
+- name: "SECTION6 | 6.1.3.1 | Ensure access to all logfiles has been configured"
+  when:
+    - cis_ubuntu2404_rule_6_1_3_1
+  tags:
+    - rule_6_1_3
+    - server_l1
+    - workstation_l1
+    - molecule-idempotence-notest
+  block:
+    - name: "SECTION6 | 6.1.3.1 | Ensure access to all logfiles has been configured | find all files under '/var/log/'"
+      ansible.builtin.find:
+        paths: /var/log/
+        file_type: file
+        recurse: true
+      register: cis_ubuntu2404_logfiles
+    - name: "SECTION6 | 6.1.3.1 | Ensure access to all logfiles has been configured | set logfile access"
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: file
+        owner: "{{ matching_entry.owner | default('root') }}"
+        group: "{{ matching_entry.group | default('adm') }}"
+        mode: "{{ matching_entry.mode | default('0640') }}"
+      loop: "{{ cis_ubuntu2404_logfiles.files }}"
+      loop_control:
+        label: "{{ item.path }} :: {{ matching_entry.owner | default('root') }}:{{ matching_entry.group | default('adm') }} :: {{ matching_entry.mode | default('0640') }}"
+      vars:
+        filename: "{{ item.path | basename }}"
+        parentdir: "{{ item.path | dirname | basename }}"
+        matching_entry: >-
+          {%- set ns = namespace(found={}) -%}
+          {%- for entry in cis_ubuntu2404_logfiles_access -%}
+            {%- if not ns.found -%}
+              {%- if entry.foldername is defined -%}
+                {%- if parentdir == entry.foldername and filename is match(entry.files) -%}
+                  {%- set ns.found = entry -%}
+                {%- endif -%}
+              {%- else -%}
+                {%- if filename is match(entry.files) -%}
+                  {%- set ns.found = entry -%}
+                {%- endif -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ ns.found }}

@@ -3,95 +3,69 @@
 
 # ------------------------------------------------------------------------------
 
-# ------------------------------------------------------------------------------
+# CIS v2.0.0 - 4.1 Configure Uncomplicated Firewall (ufw)
 
-- name: "SECTION4 | 4.2.1 | Ensure ufw is installed"
-  ansible.builtin.apt:
-    name: ufw
-    state: present
-    force_apt_get: true
+- name: "SECTION4 | 4.1.1 | Ensure ufw is installed"
   when:
-    - cis_ubuntu2404_rule_4_2_1
+    - cis_ubuntu2404_rule_4_1_1
     - cis_ubuntu2404_firewall == "ufw"
   tags:
-    - rule_4_2
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION4 | 4.2.2 | Ensure iptables-persistent is not installed with ufw"
-  ansible.builtin.apt:
-    name: iptables-persistent
-    state: absent
-    purge: true
-  when:
-    - cis_ubuntu2404_rule_4_2_2
-    - cis_ubuntu2404_firewall == "ufw"
-  tags:
-    - rule_4_2
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION4 | 4.2.3 | Ensure ufw service is enabled"
-  when:
-    - cis_ubuntu2404_rule_4_2_3
-    - cis_ubuntu2404_firewall == "ufw"
-  tags:
-    - rule_4_2
+    - rule_4_1
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.2.3 | Ensure ufw service is enabled | allow ssh"
+    - name: "SECTION4 | 4.1.1 | Ensure ufw is installed | install ufw"
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+        force_apt_get: true
+    - name: "SECTION4 | 4.1.1 | Ensure ufw is installed | remove iptables-persistent"
+      ansible.builtin.apt:
+        name: iptables-persistent
+        state: absent
+        purge: true
+
+- name: "SECTION4 | 4.1.2 | Ensure ufw service is configured"
+  when:
+    - cis_ubuntu2404_rule_4_1_2
+    - cis_ubuntu2404_firewall == "ufw"
+  tags:
+    - rule_4_1
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | allow ssh"
       community.general.ufw:
         rule: allow
         direction: in
         from_ip: any
         to_ip: any
-        to_port: 22
+        to_port: "{{ cis_ubuntu2404_ssh_port }}"
         protocol: tcp
         interface: "{{ cis_ubuntu2404_default_interface | default(omit) }}"
         log: true
         comment: >-
-          allow incoming connection on standard ssh port{% if cis_ubuntu2404_default_interface %}
+          allow incoming connection on ssh port {{ cis_ubuntu2404_ssh_port }}{% if cis_ubuntu2404_default_interface %}
           for interface {{ cis_ubuntu2404_default_interface }}{% endif %}
-    - name: "SECTION4 | 4.2.3 | Ensure ufw service is enabled | enable service"
-      ansible.builtin.systemd_service:
-        name: ufw.service
-        daemon_reload: true
-        enabled: true
-        masked: false
-        state: started
-    - name: "SECTION4 | 4.2.3 | Ensure ufw service is enabled | enable ufw"
-      community.general.ufw:
-        state: enabled
-
-- name: "SECTION4 | 4.2.4 | Ensure ufw loopback traffic is configured"
-  when:
-    - cis_ubuntu2404_rule_4_2_4
-    - cis_ubuntu2404_firewall == "ufw"
-  tags:
-    - rule_4_2
-    - server_l1
-    - workstation_l1
-  block:
-    - name: "SECTION4 | 4.2.4 | Ensure ufw loopback traffic is configured | ingress allow in on lo"
+    - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | ingress allow in on lo"
       community.general.ufw:
         rule: allow
         direction: in
         interface: lo
         log: false
-    - name: "SECTION4 | 4.2.4 | Ensure ufw loopback traffic is configured | egress allow out on lo"
+    - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | egress allow out on lo"
       community.general.ufw:
         rule: allow
         direction: out
         interface: lo
         log: false
-    - name: "SECTION4 | 4.2.4 | Ensure ufw loopback traffic is configured | ingress deny in from 127.0.0.0/8"
+    - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | ingress deny in from 127.0.0.0/8"
       community.general.ufw:
         rule: deny
         direction: in
         from: "127.0.0.0/8"
         log: false
-    - name: "SECTION4 | 4.2.4 | Ensure ufw loopback traffic is configured | ingress deny in from ::1"
+    - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | ingress deny in from ::1"
       community.general.ufw:
         rule: deny
         direction: in
@@ -99,67 +73,82 @@
         log: false
       when:
         - not cis_ubuntu2404_rule_3_1_1 or (cis_ubuntu2404_rule_3_1_1 and cis_ubuntu2404_required_ipv6)
-
-- name: "SECTION4 | 4.2.5 | Ensure ufw outbound connections are configured"
-  community.general.ufw:
-    rule: allow
-    direction: out
-    to: any
-    log: false
-  when:
-    - cis_ubuntu2404_rule_4_2_5
-    - cis_ubuntu2404_firewall == "ufw"
-  tags:
-    - rule_4_2
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION4 | 4.2.6 | Ensure ufw firewall rules exist for all open ports"
-  community.general.ufw:
-    rule: "{{ item.rule }}"
-    direction: "{{ item.direction }}"
-    port: "{{ item.port }}"
-    protocol: "{{ item.protocol }}"
-    log: "{{ item.log | default(true) }}"
-    comment: "{{ item.comment }}"
-  loop: "{{ cis_ubuntu2404_firewall_rules_exist_open_ports | flatten(levels=1) }}"
-  when:
-    - cis_ubuntu2404_rule_4_2_6
-    - cis_ubuntu2404_firewall == "ufw"
-  tags:
-    - rule_4_2
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION4 | 4.2.7 | Ensure ufw default deny firewall policy"
-  when:
-    - cis_ubuntu2404_rule_4_2_7
-    - cis_ubuntu2404_firewall == "ufw"
-  tags:
-    - rule_4_2
-    - server_l1
-    - workstation_l1
-  block:
-    - name: "SECTION4 | 4.2.7 | Ensure ufw default deny firewall policy | in deny"
+    - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | allow open ports"
       community.general.ufw:
-        policy: deny
-        direction: incoming
-        log: true
-    - name: "SECTION4 | 4.2.7 | Ensure ufw default deny firewall policy | out deny"
+        rule: "{{ item.rule }}"
+        direction: "{{ item.direction }}"
+        port: "{{ item.port }}"
+        protocol: "{{ item.protocol }}"
+        log: "{{ item.log | default(true) }}"
+        comment: "{{ item.comment }}"
+      loop: "{{ cis_ubuntu2404_firewall_rules_exist_open_ports | flatten(levels=1) }}"
+    - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | enable service"
+      ansible.builtin.systemd_service:
+        name: ufw.service
+        daemon_reload: true
+        enabled: true
+        masked: false
+        state: started
+    - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | enable ufw"
+      community.general.ufw:
+        state: enabled
+
+- name: "SECTION4 | 4.1.3 | Ensure ufw incoming default is configured"
+  community.general.ufw:
+    policy: deny
+    direction: incoming
+    log: true
+  when:
+    - cis_ubuntu2404_rule_4_1_3
+    - cis_ubuntu2404_firewall == "ufw"
+  tags:
+    - rule_4_1
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION4 | 4.1.4 | Ensure ufw outgoing default is configured"
+  when:
+    - cis_ubuntu2404_rule_4_1_4
+    - cis_ubuntu2404_firewall == "ufw"
+  tags:
+    - rule_4_1
+    - server_l2
+    - workstation_l2
+  block:
+    - name: "SECTION4 | 4.1.4 | Ensure ufw outgoing default is configured | allow required out ports"
+      community.general.ufw:
+        rule: "{{ item.rule }}"
+        direction: "{{ item.direction }}"
+        port: "{{ item.port }}"
+        protocol: "{{ item.protocol }}"
+        log: "{{ item.log | default(false) }}"
+        comment: "{{ item.comment }}"
+      loop: "{{ cis_ubuntu2404_firewall_rules_allow_out_ports }}"
+      when:
+        - cis_ubuntu2404_firewall_ufw_outgoing_policy in ['deny', 'reject']
+    - name: "SECTION4 | 4.1.4 | Ensure ufw outgoing default is configured | set default policy"
       community.general.ufw:
         policy: "{{ cis_ubuntu2404_firewall_ufw_outgoing_policy }}"
         direction: outgoing
         log: true
-    - name: "SECTION4 | 4.2.7 | Ensure ufw default deny firewall policy | routed deny"
-      community.general.ufw:
-        policy: deny
-        direction: routed
-        route: true
-        log: true
+
+- name: "SECTION4 | 4.1.5 | Ensure ufw routed default is configured"
+  community.general.ufw:
+    policy: deny
+    direction: routed
+    route: true
+    log: true
+  when:
+    - cis_ubuntu2404_rule_4_1_5
+    - cis_ubuntu2404_firewall == "ufw"
+  tags:
+    - rule_4_1
+    - server_l1
+    - workstation_l1
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION4 | 4.3.1 | Ensure nftables is installed"
+- name: "SECTION4 | 4.3.1 | EXTENDED | Ensure nftables is installed"
   ansible.builtin.apt:
     name: nftables
     state: present
@@ -172,7 +161,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.3.2 | Ensure ufw is uninstalled or disabled with nftables"
+- name: "SECTION4 | 4.3.2 | EXTENDED | Ensure ufw is uninstalled or disabled with nftables"
   ansible.builtin.apt:
     name: ufw
     state: absent
@@ -185,7 +174,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.3.3 | Ensure iptables are flushed with nftables"
+- name: "SECTION4 | 4.3.3 | EXTENDED | Ensure iptables are flushed with nftables"
   when:
     - cis_ubuntu2404_rule_4_3_3
     - cis_ubuntu2404_firewall == "nftables"
@@ -194,16 +183,16 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.3.3 | Ensure iptables are flushed with nftables | ipv4"
+    - name: "SECTION4 | 4.3.3 | EXTENDED | Ensure iptables are flushed with nftables | ipv4"
       ansible.builtin.iptables:
         flush: true
         ip_version: ipv4
-    - name: "SECTION4 | 4.3.3 | Ensure iptables are flushed with nftables | ipv6"
+    - name: "SECTION4 | 4.3.3 | EXTENDED | Ensure iptables are flushed with nftables | ipv6"
       ansible.builtin.iptables:
         flush: true
         ip_version: ipv6
 
-- name: "SECTION4 | 4.3.4 | Ensure a nftables table exists"
+- name: "SECTION4 | 4.3.4 | EXTENDED | Ensure a nftables table exists"
   ansible.builtin.command: >
     nft create table inet {{ cis_ubuntu2404_firewall_nftables_table_name }}
   changed_when: false
@@ -216,7 +205,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.3.5 | Ensure nftables base chains exist"
+- name: "SECTION4 | 4.3.5 | EXTENDED | Ensure nftables base chains exist"
   ansible.builtin.command: >
     nft create chain inet {{ cis_ubuntu2404_firewall_nftables_table_name }} {{ item }} { type filter hook {{ item }} priority 0 \; }
   with_items:
@@ -233,7 +222,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.3.6 | Ensure nftables loopback traffic is configured"
+- name: "SECTION4 | 4.3.6 | EXTENDED | Ensure nftables loopback traffic is configured"
   when:
     - cis_ubuntu2404_rule_4_3_6
     - cis_ubuntu2404_firewall == "nftables"
@@ -242,23 +231,23 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.3.6 | Ensure nftables loopback traffic is configured | ingress lo accept"
+    - name: "SECTION4 | 4.3.6 | EXTENDED | Ensure nftables loopback traffic is configured | ingress lo accept"
       ansible.builtin.command: >
         nft add rule inet {{ cis_ubuntu2404_firewall_nftables_table_name }} input iif lo accept
       changed_when: false
       failed_when: false
-    - name: "SECTION4 | 4.3.6 | Ensure nftables loopback traffic is configured | ingress 127.0.0.0/8 counter drop"
+    - name: "SECTION4 | 4.3.6 | EXTENDED | Ensure nftables loopback traffic is configured | ingress 127.0.0.0/8 counter drop"
       ansible.builtin.command: >
         nft create rule inet {{ cis_ubuntu2404_firewall_nftables_table_name }} input ip saddr 127.0.0.0/8 counter drop
       changed_when: false
       failed_when: false
-    - name: "SECTION4 | 4.3.6 | Ensure nftables loopback traffic is configured | ingress ::1 counter drop"
+    - name: "SECTION4 | 4.3.6 | EXTENDED | Ensure nftables loopback traffic is configured | ingress ::1 counter drop"
       ansible.builtin.command: >
         nft add rule inet {{ cis_ubuntu2404_firewall_nftables_table_name }} input ip6 saddr ::1 counter drop
       changed_when: false
       failed_when: false
 
-- name: "SECTION4 | 4.3.7 | Ensure nftables outbound and established connections are configured"
+- name: "SECTION4 | 4.3.7 | EXTENDED | Ensure nftables outbound and established connections are configured"
   ansible.builtin.command: >
     nft add rule inet {{ cis_ubuntu2404_firewall_nftables_table_name }} {{ item.dir }} ip protocol {{ item.protocol }} ct state {{ item.state }} accept
   with_items:
@@ -290,7 +279,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.3.8 | Ensure nftables default deny firewall policy"
+- name: "SECTION4 | 4.3.8 | EXTENDED | Ensure nftables default deny firewall policy"
   ansible.builtin.command: >
     nft chain inet {{ cis_ubuntu2404_firewall_nftables_table_name }} {{ item }} { policy drop \; }
   with_items:
@@ -307,7 +296,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.3.9 | Ensure nftables service is enabled"
+- name: "SECTION4 | 4.3.9 | EXTENDED | Ensure nftables service is enabled"
   ansible.builtin.systemd_service:
     name: nftables
     daemon_reload: true
@@ -322,7 +311,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.3.10 | Ensure nftables rules are permanent"
+- name: "SECTION4 | 4.3.10 | EXTENDED | Ensure nftables rules are permanent"
   ansible.builtin.command: >
     nft list table inet {{ cis_ubuntu2404_firewall_nftables_table_name }} > /etc/nftables.conf
   changed_when: false
@@ -337,7 +326,7 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION4 | 4.4.1.1 | Ensure iptables packages are installed"
+- name: "SECTION4 | 4.4.1.1 | EXTENDED | Ensure iptables packages are installed"
   ansible.builtin.apt:
     name:
       - iptables
@@ -352,7 +341,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.4.1.2 | Ensure nftables is not in use with iptables"
+- name: "SECTION4 | 4.4.1.2 | EXTENDED | Ensure nftables is not in use with iptables"
   ansible.builtin.apt:
     name: nftables
     state: absent
@@ -365,7 +354,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.4.1.3 | Ensure ufw is not in use with iptables"
+- name: "SECTION4 | 4.4.1.3 | EXTENDED | Ensure ufw is not in use with iptables"
   ansible.builtin.apt:
     name: ufw
     state: absent
@@ -380,7 +369,7 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION4 | 4.4.2.2 | Ensure iptables loopback traffic is configured"
+- name: "SECTION4 | 4.4.2.2 | EXTENDED | Ensure iptables loopback traffic is configured"
   notify: Save iptables ipv4
   when:
     - cis_ubuntu2404_rule_4_4_2_2
@@ -390,23 +379,23 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.4.2.2 | Ensure iptables loopback traffic is configured | ingress lo allow"
+    - name: "SECTION4 | 4.4.2.2 | EXTENDED | Ensure iptables loopback traffic is configured | ingress lo allow"
       ansible.builtin.iptables:
         chain: INPUT
         in_interface: lo
         jump: ACCEPT
-    - name: "SECTION4 | 4.4.2.2 | Ensure iptables loopback traffic is configured | egress lo allow"
+    - name: "SECTION4 | 4.4.2.2 | EXTENDED | Ensure iptables loopback traffic is configured | egress lo allow"
       ansible.builtin.iptables:
         chain: OUTPUT
         out_interface: lo
         jump: ACCEPT
-    - name: "SECTION4 | 4.4.2.2 | Ensure iptables loopback traffic is configured | ingress 127.0.0.0/8 deny"
+    - name: "SECTION4 | 4.4.2.2 | EXTENDED | Ensure iptables loopback traffic is configured | ingress 127.0.0.0/8 deny"
       ansible.builtin.iptables:
         chain: INPUT
         source: 127.0.0.0/8
         jump: DROP
 
-- name: "SECTION4 | 4.4.2.3 | Ensure iptables outbound and established connections are configured"
+- name: "SECTION4 | 4.4.2.3 | EXTENDED | Ensure iptables outbound and established connections are configured"
   notify: Save iptables ipv4
   when:
     - cis_ubuntu2404_rule_4_4_2_3
@@ -416,7 +405,7 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.4.2.3 | Ensure iptables outbound and established connections are configured | output"
+    - name: "SECTION4 | 4.4.2.3 | EXTENDED | Ensure iptables outbound and established connections are configured | output"
       ansible.builtin.iptables:
         chain: OUTPUT
         protocol: "{{ item }}"
@@ -426,7 +415,7 @@
         - tcp
         - udp
         - icmp
-    - name: "SECTION4 | 4.4.2.3 | Ensure iptables outbound and established connections are configured | input "
+    - name: "SECTION4 | 4.4.2.3 | EXTENDED | Ensure iptables outbound and established connections are configured | input "
       ansible.builtin.iptables:
         chain: INPUT
         protocol: "{{ item }}"
@@ -437,7 +426,7 @@
         - udp
         - icmp
 
-- name: "SECTION4 | 4.4.2.4 | Ensure iptables firewall rules exist for all open ports"
+- name: "SECTION4 | 4.4.2.4 | EXTENDED | Ensure iptables firewall rules exist for all open ports"
   notify: Save iptables ipv4
   when:
     - cis_ubuntu2404_rule_4_4_2_4
@@ -447,7 +436,7 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.4.2.4 | Ensure iptables firewall rules exist for all open ports | ssh"
+    - name: "SECTION4 | 4.4.2.4 | EXTENDED | Ensure iptables firewall rules exist for all open ports | ssh"
       ansible.builtin.iptables:
         chain: INPUT
         protocol: tcp
@@ -457,7 +446,7 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION4 | 4.4.3.2 | Ensure ip6tables loopback traffic is configured"
+- name: "SECTION4 | 4.4.3.2 | EXTENDED | Ensure ip6tables loopback traffic is configured"
   notify: Save iptables ipv6
   when:
     - cis_ubuntu2404_rule_4_4_3_2
@@ -467,26 +456,26 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.4.3.2 | Ensure ip6tables loopback traffic is configured | ingress lo allow"
+    - name: "SECTION4 | 4.4.3.2 | EXTENDED | Ensure ip6tables loopback traffic is configured | ingress lo allow"
       ansible.builtin.iptables:
         chain: INPUT
         in_interface: lo
         jump: ACCEPT
         ip_version: ipv6
-    - name: "SECTION4 | 4.4.3.2 | Ensure ip6tables loopback traffic is configured | egress lo allow"
+    - name: "SECTION4 | 4.4.3.2 | EXTENDED | Ensure ip6tables loopback traffic is configured | egress lo allow"
       ansible.builtin.iptables:
         chain: OUTPUT
         out_interface: lo
         jump: ACCEPT
         ip_version: ipv6
-    - name: "SECTION4 | 4.4.3.2 | Ensure ip6tables loopback traffic is configured | ingress ::1 deny"
+    - name: "SECTION4 | 4.4.3.2 | EXTENDED | Ensure ip6tables loopback traffic is configured | ingress ::1 deny"
       ansible.builtin.iptables:
         chain: INPUT
         source: ::1
         jump: DROP
         ip_version: ipv6
 
-- name: "SECTION4 | 4.4.3.3 | Ensure ip6tables outbound and established connections are configured"
+- name: "SECTION4 | 4.4.3.3 | EXTENDED | Ensure ip6tables outbound and established connections are configured"
   notify: Save iptables ipv6
   when:
     - cis_ubuntu2404_rule_4_4_3_3
@@ -496,7 +485,7 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.4.3.3 | Ensure ip6tables outbound and established connections are configured | output"
+    - name: "SECTION4 | 4.4.3.3 | EXTENDED | Ensure ip6tables outbound and established connections are configured | output"
       ansible.builtin.iptables:
         chain: OUTPUT
         protocol: "{{ item }}"
@@ -507,7 +496,7 @@
         - tcp
         - udp
         - icmp
-    - name: "SECTION4 | 4.4.3.3 | Ensure ip6tables outbound and established connections are configured | input "
+    - name: "SECTION4 | 4.4.3.3 | EXTENDED | Ensure ip6tables outbound and established connections are configured | input "
       ansible.builtin.iptables:
         chain: INPUT
         protocol: "{{ item }}"
@@ -519,7 +508,7 @@
         - udp
         - icmp
 
-- name: "SECTION4 | 4.4.3.4 | Ensure ip6tables firewall rules exist for all open ports"
+- name: "SECTION4 | 4.4.3.4 | EXTENDED | Ensure ip6tables firewall rules exist for all open ports"
   notify: Save iptables ipv6
   when:
     - cis_ubuntu2404_rule_4_4_3_4
@@ -529,7 +518,7 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.4.3.4 | Ensure ip6tables firewall rules exist for all open ports | ssh"
+    - name: "SECTION4 | 4.4.3.4 | EXTENDED | Ensure ip6tables firewall rules exist for all open ports | ssh"
       ansible.builtin.iptables:
         chain: INPUT
         protocol: tcp
@@ -541,7 +530,7 @@
 # ------------------------------------------------------------------------------
 
 # Apply default-drop policies only after the allow rules to avoid locking out remote access.
-- name: "SECTION4 | 4.4.2.1 | Ensure iptables default deny firewall policy"
+- name: "SECTION4 | 4.4.2.1 | EXTENDED | Ensure iptables default deny firewall policy"
   ansible.builtin.iptables:
     chain: "{{ item }}"
     policy: DROP
@@ -558,7 +547,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION4 | 4.4.3.1 | Ensure ip6tables default deny firewall policy"
+- name: "SECTION4 | 4.4.3.1 | EXTENDED | Ensure ip6tables default deny firewall policy"
   ansible.builtin.iptables:
     chain: "{{ item }}"
     policy: DROP
@@ -577,15 +566,15 @@
     - workstation_l1
 
 # Run the final-state audit after the selected firewall configuration tasks.
-- name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use"
+- name: "SECTION4 | 4.2.0 | EXTENDED | Ensure a single firewall configuration utility is in use"
   when:
-    - cis_ubuntu2404_rule_4_1_1
+    - cis_ubuntu2404_rule_4_2_0
   tags:
-    - rule_4_1
+    - rule_4_2
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use | audit active utilities"
+    - name: "SECTION4 | 4.2.0 | EXTENDED | Ensure a single firewall configuration utility is in use | audit active utilities"
       ansible.builtin.shell:
         cmd: |
           active_firewall=""
@@ -613,6 +602,9 @@
       changed_when: false
       failed_when: false
       check_mode: false
-    - name: "SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use | print info"
+    - name: "SECTION4 | 4.2.0 | EXTENDED | Ensure a single firewall configuration utility is in use | print info"
       ansible.builtin.debug:
-        msg: "{{ cis_ubuntu2404_firewall_audit.stdout }}"
+        msg: |
+          {{ cis_ubuntu2404_print_info_prefix }}
+          {{ cis_ubuntu2404_firewall_audit.stdout }}
+          {{ cis_ubuntu2404_print_info_suffix }}

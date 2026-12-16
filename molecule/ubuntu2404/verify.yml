@@ -78,8 +78,6 @@
     cis_verify_sshd_lists:
       - key: ciphers
         algorithms: "{{ cis_ubuntu2404_ssh_ciphers }}"
-      - key: kexalgorithms
-        algorithms: "{{ cis_ubuntu2404_ssh_kex_algorithms }}"
       - key: macs
         algorithms: "{{ cis_ubuntu2404_ssh_macs }}"
     # Every managed key must exist exactly once in sshd_config.
@@ -169,6 +167,8 @@
           - "^RuntimeMaxUse=256M$"
           - "^RuntimeKeepFree=512M$"
           - "^MaxFileSec=1month$"
+          - "^Storage=persistent$"
+          - "^Compress=yes$"
           - "^ForwardToSyslog=yes$"
       - path: /etc/audit/auditd.conf
         exactly_once:
@@ -180,9 +180,14 @@
           - "^admin_space_left_action = single$"
           - '^log_file = /var/log/audit/audit\.log$'
           - "^log_group = adm$"
+      - path: /etc/audit/rules.d/cis_6_2_3_28.rules
+        exactly_once:
+          - "^-a always,exit -F arch=b32 -S init_module,finit_module,delete_module,create_module,query_module -F auid>={{ cis_ubuntu2404_audit_uid_min }} -F auid!=unset -k kernel_modules$"
+          - "^-a always,exit -F arch=b64 -S init_module,finit_module,delete_module,create_module,query_module -F auid>={{ cis_ubuntu2404_audit_uid_min }} -F auid!=unset -k kernel_modules$"
+          - "^\\-a always,exit -F path=/usr/bin/kmod -F perm=x -F auid>={{ cis_ubuntu2404_audit_uid_min }} -F auid!=unset -k kernel_modules$"
       - path: /etc/login.defs
         exactly_once:
-          - "^PASS_MAX_DAYS 730$"
+          - "^PASS_MAX_DAYS 365$"
           - "^PASS_MIN_DAYS 1$"
           - "^PASS_WARN_AGE 7$"
           - "^ENCRYPT_METHOD YESCRYPT$"
@@ -193,7 +198,7 @@
       - path: /etc/security/pwquality.conf
         exactly_once:
           - "^difok = 2$"
-          - "^minlen = 8$"
+          - "^minlen = 14$"
           - "^maxrepeat = 3$"
           - "^maxsequence = 3$"
           - "^# dictcheck = 1$"
@@ -243,8 +248,7 @@
           - '^\s*[^#].*!authenticate'
       - path: /etc/chrony/chrony.conf
         exactly_once:
-          - "^sourcedir /run/chrony-dhcp$"
-          - '^sourcedir /etc/chrony/sources\.d$'
+          - '^sourcedir /etc/chrony/sources\.d/cis-ubuntu2404$'
           - '^keyfile /etc/chrony/chrony\.keys$'
           - '^driftfile /var/lib/chrony/chrony\.drift$'
           - "^ntsdumpdir /var/lib/chrony$"
@@ -260,10 +264,12 @@
           - "^dumpdir /var/lib/chrony$"
           - '^logchange 0\.5$'
         absent:
+          - "^sourcedir /run/chrony-dhcp$"
+          - '^sourcedir /etc/chrony/sources\.d$'
           - "^leapsecmode "
           - "^maxdistance "
           - "^(server|pool) "
-      - path: /etc/chrony/sources.d/cis-ubuntu2404.sources
+      - path: /etc/chrony/sources.d/cis-ubuntu2404/cis-ubuntu2404.sources
         exactly_once:
           - '^server time\.cloudflare\.com iburst$'
           - '^server ntp\.ubuntu\.com iburst$'
@@ -401,6 +407,12 @@
       loop_control:
         label: "{{ item.key }}"
 
+    - name: "VERIFY | ssh | assert post-quantum KEX is enabled"
+      ansible.builtin.assert:
+        that:
+          - cis_verify_sshd_map['kexalgorithms'] is search('sntrup761x25519-sha512')
+        fail_msg: "sshd: kexalgorithms is '{{ cis_verify_sshd_map['kexalgorithms'] | default('missing') }}'"
+
     - name: "VERIFY | ssh | slurp sshd_config"
       ansible.builtin.slurp:
         src: /etc/ssh/sshd_config
@@ -417,13 +429,12 @@
       loop_control:
         label: "{{ item }}"
 
-    - name: "VERIFY | ssh | assert no ListenAddress is left"
+    - name: "VERIFY | ssh | assert ListenAddress is a concrete address"
       ansible.builtin.assert:
         that:
-          - >-
-            (cis_verify_sshd_config.content | b64decode).splitlines()
-            | select('match', '^\s*ListenAddress\s') | list | length == 0
-        fail_msg: sshd_config still contains a ListenAddress line
+          - cis_verify_sshd_map['listenaddress'] is defined
+          - cis_verify_sshd_map['listenaddress'] is match('^[0-9.]+:22$')
+        fail_msg: "sshd: listenaddress is '{{ cis_verify_sshd_map['listenaddress'] | default('missing') }}'"
 
     - name: "VERIFY | rsyslog | parse rsyslog.conf with rsyslog"
       ansible.builtin.command: /usr/sbin/rsyslogd -N1 -f /etc/rsyslog.conf
@@ -434,6 +445,47 @@
       ansible.builtin.command: /usr/sbin/chronyd -p
       changed_when: false
       register: cis_verify_chrony
+
+    - name: "VERIFY | filesystem | read /dev/shm mount options"
+      ansible.builtin.command: findmnt --noheadings --output OPTIONS --target /dev/shm
+      changed_when: false
+      register: cis_verify_shm_mount_options
+
+    - name: "VERIFY | filesystem | assert /dev/shm mount options"
+      ansible.builtin.assert:
+        that:
+          - "'nodev' in cis_verify_shm_mount_options.stdout.split(',')"
+          - "'nosuid' in cis_verify_shm_mount_options.stdout.split(',')"
+          - "'noexec' in cis_verify_shm_mount_options.stdout.split(',')"
+        fail_msg: "/dev/shm options: {{ cis_verify_shm_mount_options.stdout }}"
+
+    - name: "VERIFY | dotfiles | stat dot-file fixtures"
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+      loop:
+        - path: /home/abc/.x
+          mode: "0640"
+          owner: abc
+        - path: /home/abc/.netrc
+          mode: "0600"
+          owner: abc
+        - path: /home/abc/.rhost
+          mode: "0644"
+          owner: root
+      register: cis_verify_dotfiles
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: "VERIFY | dotfiles | assert managed dot-file access and manual exception"
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.mode == item.item.mode
+          - item.stat.pw_name == item.item.owner
+        fail_msg: "{{ item.item.path }}: {{ item.stat | default({}) }}"
+      loop: "{{ cis_verify_dotfiles.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
 
     - name: "VERIFY | sudo | validate sudoers files"
       ansible.builtin.command: /usr/sbin/visudo -c
@@ -447,12 +499,12 @@
         file_type: file
       register: cis_verify_audit_rule_files
 
-    - name: "VERIFY | audit | assert the 19 CIS rule files exist"
+    - name: "VERIFY | audit | assert the 29 CIS rule files exist"
       ansible.builtin.assert:
         that:
           - >-
             cis_verify_audit_rule_files.files | map(attribute='path') | map('basename')
-            | select('match', '^cis_6_2_3_\d+\.rules$') | list | length == 19
+            | select('match', '^(zz-)?cis_6_2_3_\d+\.rules$') | list | length == 29
 
     - name: "VERIFY | audit | find the immutable (-e 2) rule file"
       ansible.builtin.shell: |
@@ -473,12 +525,11 @@
             (cis_verify_audit_rule_files.files | map(attribute='path') | map('basename') | sort | list | last)
         fail_msg: "-e 2 must be in the file that augenrules loads last"
 
-    - name: "VERIFY | audit | assert every rule line is valid and no legacy finalize file remains"
+    - name: "VERIFY | audit | assert every rule line is valid"
       ansible.builtin.shell: |
         set -o pipefail
-        bad="$(grep -hEv '^\s*(#|$)' /etc/audit/rules.d/cis_6_2_3_*.rules /etc/audit/rules.d/zz-finalize.rules | grep -vE '^(-a|-w|-e)\s' || true)"
+        bad="$(grep -hEv '^\s*(#|$)' /etc/audit/rules.d/cis_6_2_3_*.rules /etc/audit/rules.d/zz-cis_6_2_3_29.rules | grep -vE '^(-a|-w|-e)\s' || true)"
         [ -z "$bad" ] || { printf '%s\n' "$bad"; exit 1; }
-        [ ! -e /etc/audit/rules.d/cis_6_2_3_20.rules ]
       args:
         executable: "{{ cis_ubuntu2404_shell_executable }}"
       changed_when: false

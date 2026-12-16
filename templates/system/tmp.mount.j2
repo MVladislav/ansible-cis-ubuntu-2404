@@ -1,12 +1,7 @@
-{% set cis_ubuntu2404_rule_1_1_2_1_options = [] %}
-{% set _ = cis_ubuntu2404_rule_1_1_2_1_options.append('defaults') %}
-{% set _ = cis_ubuntu2404_rule_1_1_2_1_options.append('rw') %}
-{% set _ = cis_ubuntu2404_rule_1_1_2_1_options.append('relatime') %}
-{% set _ = cis_ubuntu2404_rule_1_1_2_1_options.append('size={}'.format(cis_ubuntu2404_rule_1_1_2_1_tmp_size)) %}
-{% if cis_ubuntu2404_rule_1_1_2_1_2 %}{% set _ = cis_ubuntu2404_rule_1_1_2_1_options.append('nodev') %}{% endif %}
-{% if cis_ubuntu2404_rule_1_1_2_1_3 %}{% set _ = cis_ubuntu2404_rule_1_1_2_1_options.append('nosuid') %}{% endif %}
-{% if cis_ubuntu2404_rule_1_1_2_1_4 %}{% set _ = cis_ubuntu2404_rule_1_1_2_1_options.append('noexec') %}{% endif %}
-{% set cis_ubuntu2404_rule_1_1_2_1_options = cis_ubuntu2404_rule_1_1_2_1_options|join(',') %}
+{% set cis_tmp_mount_options = ['defaults', 'rw', 'relatime', 'size={}'.format(cis_ubuntu2404_rule_1_1_2_1_tmp_size)] %}
+{% if cis_ubuntu2404_rule_1_1_2_1_2 %}{% set _ = cis_tmp_mount_options.append('nodev') %}{% endif %}
+{% if cis_ubuntu2404_rule_1_1_2_1_3 %}{% set _ = cis_tmp_mount_options.append('nosuid') %}{% endif %}
+{% if cis_ubuntu2404_rule_1_1_2_1_4 %}{% set _ = cis_tmp_mount_options.append('noexec') %}{% endif %}
 [Unit]
 Description=Temporary Directory /tmp
 ConditionPathIsSymbolicLink=!/tmp
@@ -19,7 +14,7 @@ After=swap.target
 Where=/tmp
 What=tmpfs
 Type=tmpfs
-Options={{ cis_ubuntu2404_rule_1_1_2_1_options }}
+Options={{ cis_tmp_mount_options | join(',') }}
 
 # Make 'systemctl enable tmp.mount' work:
 [Install]

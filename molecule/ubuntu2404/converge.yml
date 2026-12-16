@@ -16,15 +16,15 @@
     cis_ubuntu2404_section7: true
     # -------------------------
     cis_ubuntu2404_rule_1_1_1_4: true # hfsplus
-    cis_ubuntu2404_rule_1_1_1_6: true # overlayfs - IMPACT: consider the impact on containerized workloads, as disabling may severely disrupt containerization.
+    cis_ubuntu2404_rule_1_1_1_6: true # overlay - IMPACT: consider the impact on containerized workloads, as disabling may severely disrupt containerization.
     cis_ubuntu2404_rule_1_1_1_7: true # squashfs - IMPACT: Snap packages utilizes squashfs as a compressed filesystem, disabling squashfs will cause Snap packages to fail.
     # -------------------------
-    cis_ubuntu2404_rule_5_1_24: true
-    cis_ubuntu2404_rule_5_1_24_ssh_user: root
-    cis_ubuntu2404_rule_5_1_24_ssh_pub_key: "ssh-ed25519 aXdhc2hlcmVleGFtcGxlMTMzNwo= example"
+    cis_ubuntu2404_rule_5_1_26: true
+    cis_ubuntu2404_rule_5_1_26_ssh_user: root
+    cis_ubuntu2404_rule_5_1_26_ssh_pub_key: "ssh-ed25519 aXdhc2hlcmVleGFtcGxlMTMzNwo= example"
     # -------------------------
-    cis_ubuntu2404_rule_1_3_1_3: false # AppArmor complain mode
-    cis_ubuntu2404_rule_1_3_1_4: false # AppArmor enforce mode
+    cis_ubuntu2404_rule_1_3_1_3: false # AppArmor profile handling (complain/enforce)
+    cis_ubuntu2404_rule_1_3_1_4: true # apparmor_restrict_unprivileged_unconfined sysctl
     # cis_ubuntu2404_apparmor_update_to_complain_profiles:
     #   - firefox
     # cis_ubuntu2404_apparmor_update_to_enforce_profiles:
@@ -69,8 +69,8 @@
     # -------------------------
     cis_ubuntu2404_faillock_deny: 5
     cis_ubuntu2404_faillock_unlock_time: 900
-    cis_ubuntu2404_faillock_minlen: 8
-    cis_ubuntu2404_password_pass_max_days: 730 # 365
+    cis_ubuntu2404_faillock_minlen: 14
+    cis_ubuntu2404_password_pass_max_days: 365
     cis_ubuntu2404_password_complexity:
       - key: "minclass"
         value: "3"

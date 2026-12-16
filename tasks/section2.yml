@@ -3,11 +3,12 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION2 | 2.1.1-20 | Multi server services check for stop and purge if rule is enabled"
+- name: "SECTION2 | 2.1.1-23 | Multi server services check for stop and purge if rule is enabled"
   ansible.builtin.include_tasks: sub-task-services-clean.yml
   loop: "{{ cis_ubuntu2404_2_1_rule_set | flatten(levels=1) }}"
   loop_control:
     loop_var: outer_item
+    label: "{{ outer_item.title }}"
   when: outer_item.remove | bool or outer_item.disable | bool
   tags:
     - rule_2_1
@@ -15,7 +16,7 @@
     - workstation_l1
     - workstation_l2
 
-- name: "SECTION2 | 2.1.21 | Ensure mail transfer agent is configured for local-only mode"
+- name: "SECTION2 | 2.1.2 | Ensure mail transfer agents are configured for local-only mode"
   ansible.builtin.lineinfile:
     dest: /etc/postfix/main.cf
     regexp: "{{ cis_ubuntu2404_regex_base_search }}inet_interfaces{{ cis_ubuntu2404_regex_base_search_equals }}"
@@ -27,22 +28,22 @@
     mode: "{{ cis_ubuntu2404_section2_mode_default }}"
   notify: Restart postfix
   when:
-    - cis_ubuntu2404_rule_2_1_21
+    - cis_ubuntu2404_rule_2_1_2
     - package_installed_postfix.rc == 0
   tags:
     - rule_2_1
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.1.22 | Ensure only approved services are listening on a network interface"
+- name: "SECTION2 | 2.1.4 | Ensure only approved services are listening on a network interface"
   when:
-    - cis_ubuntu2404_rule_2_1_22
+    - cis_ubuntu2404_rule_2_1_4
   tags:
     - rule_2_1
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION2 | 2.1.22 | Ensure only approved services are listening on a network interface | gather info"
+    - name: "SECTION2 | 2.1.4 | Ensure only approved services are listening on a network interface | gather info"
       ansible.builtin.shell: "set -o pipefail && ss -plntu"
       args:
         executable: "{{ cis_ubuntu2404_shell_executable }}"
@@ -50,10 +51,10 @@
       changed_when: false
       failed_when: false
       check_mode: false
-    - name: "SECTION2 | 2.1.22 | Ensure only approved services are listening on a network interface | print info"
+    - name: "SECTION2 | 2.1.4 | Ensure only approved services are listening on a network interface | print info"
       ansible.builtin.debug:
         msg: |
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_prefix }}
           Run the following command:
           # `ss -plntu`
           Review the output to ensure:
@@ -63,9 +64,8 @@
           - If a listed service is not required:
             - Remove the package containing the service
             - -IF- the service's package is required for a dependency, stop and mask the service and/or socket
-          #############################################################################################
           {{ cis_ubuntu2404_services_listening_on_network_interface.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_suffix }}
       when:
         - cis_ubuntu2404_services_listening_on_network_interface.stdout_lines is defined
         - cis_ubuntu2404_services_listening_on_network_interface.stdout_lines | length > 0
@@ -78,6 +78,8 @@
     state: absent
     purge: true
   loop: "{{ cis_ubuntu2404_2_2_rule_set | flatten(levels=1) }}"
+  loop_control:
+    label: "{{ item.title }}"
   when:
     - item.apt is defined
     - item.remove | bool
@@ -163,16 +165,26 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured with authorized timeserver"
+- name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured"
   tags:
     - rule_2_3
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured with authorized timeserver | write sources"
+    - name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured | create role-owned source directory"
+      ansible.builtin.file:
+        path: /etc/chrony/sources.d/cis-ubuntu2404
+        state: directory
+        owner: "{{ cis_ubuntu2404_section2_owner_default }}"
+        group: "{{ cis_ubuntu2404_section2_group_default }}"
+        mode: "0755"
+      when:
+        - cis_ubuntu2404_rule_2_3_3_1 or cis_ubuntu2404_rule_2_3_3_2
+        - cis_ubuntu2404_time_synchronization_service == "chrony"
+    - name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured | write sources"
       ansible.builtin.template:
         src: chrony/cis-ubuntu2404.sources.j2
-        dest: /etc/chrony/sources.d/cis-ubuntu2404.sources
+        dest: /etc/chrony/sources.d/cis-ubuntu2404/cis-ubuntu2404.sources
         mode: "{{ cis_ubuntu2404_section2_mode_default }}"
         owner: "{{ cis_ubuntu2404_section2_owner_default }}"
         group: "{{ cis_ubuntu2404_section2_group_default }}"
@@ -180,10 +192,14 @@
       when:
         - cis_ubuntu2404_rule_2_3_3_1
         - cis_ubuntu2404_time_synchronization_service == "chrony"
-    - name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured with authorized timeserver | remove inactive sources"
+    - name: "SECTION2 | 2.3.3.1 | Ensure chrony is configured | remove inactive sources"
       ansible.builtin.file:
-        path: /etc/chrony/sources.d/cis-ubuntu2404.sources
+        path: "{{ item }}"
         state: absent
+      loop:
+        - /etc/chrony/sources.d/cis-ubuntu2404/cis-ubuntu2404.sources
+      loop_control:
+        label: "{{ item }}"
       notify: "Restart {{ cis_ubuntu2404_time_synchronization_service }}"
       when:
         - not cis_ubuntu2404_rule_2_3_3_1 or cis_ubuntu2404_time_synchronization_service != "chrony"
@@ -237,7 +253,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.4.1.2 | Ensure permissions on /etc/crontab are configured"
+- name: "SECTION2 | 2.4.1.2 | Ensure access to /etc/crontab is configured"
   ansible.builtin.file:
     dest: /etc/crontab
     owner: "{{ cis_ubuntu2404_section2_owner_default }}"
@@ -251,7 +267,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.4.1.3 | Ensure permissions on /etc/cron.hourly are configured"
+- name: "SECTION2 | 2.4.1.3 | Ensure access to /etc/cron.hourly is configured"
   ansible.builtin.file:
     dest: /etc/cron.hourly
     state: directory
@@ -266,7 +282,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.4.1.4 | Ensure permissions on /etc/cron.daily are configured"
+- name: "SECTION2 | 2.4.1.4 | Ensure access to /etc/cron.daily is configured"
   ansible.builtin.file:
     dest: /etc/cron.daily
     state: directory
@@ -281,7 +297,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.4.1.5 | Ensure permissions on /etc/cron.weekly are configured"
+- name: "SECTION2 | 2.4.1.5 | Ensure access to /etc/cron.weekly is configured"
   ansible.builtin.file:
     dest: /etc/cron.weekly
     state: directory
@@ -296,7 +312,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.4.1.6 | Ensure permissions on /etc/cron.monthly are configured"
+- name: "SECTION2 | 2.4.1.6 | Ensure access to /etc/cron.monthly is configured"
   ansible.builtin.file:
     dest: /etc/cron.monthly
     state: directory
@@ -311,9 +327,9 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.4.1.7 | Ensure permissions on /etc/cron.d are configured"
+- name: "SECTION2 | 2.4.1.7 | Ensure access to /etc/cron.yearly is configured"
   ansible.builtin.file:
-    dest: /etc/cron.d
+    dest: /etc/cron.yearly
     state: directory
     owner: "{{ cis_ubuntu2404_section2_owner_default }}"
     group: "{{ cis_ubuntu2404_section2_group_default }}"
@@ -326,7 +342,13 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION2 | 2.4.1.8 | Ensure crontab is restricted to authorized users"
+- name: "SECTION2 | 2.4.1.8 | Ensure access to /etc/cron.d is configured"
+  ansible.builtin.file:
+    dest: /etc/cron.d
+    state: directory
+    owner: "{{ cis_ubuntu2404_section2_owner_default }}"
+    group: "{{ cis_ubuntu2404_section2_group_default }}"
+    mode: "{{ cis_ubuntu2404_section2_mode_cron_folder }}"
   when:
     - cis_ubuntu2404_rule_2_4_1_8
     - service_status_cron.stdout in ('loadedactive','loadedinactive')
@@ -334,12 +356,21 @@
     - rule_2_4_1
     - server_l1
     - workstation_l1
+
+- name: "SECTION2 | 2.4.1.9 | Ensure access to crontab is configured"
+  when:
+    - cis_ubuntu2404_rule_2_4_1_9
+    - service_status_cron.stdout in ('loadedactive','loadedinactive')
+  tags:
+    - rule_2_4_1
+    - server_l1
+    - workstation_l1
   block:
-    - name: "SECTION2 | 2.4.1.8 | Ensure crontab is restricted to authorized users | rm cron.deny"
+    - name: "SECTION2 | 2.4.1.9 | Ensure access to crontab is configured | rm cron.deny"
       ansible.builtin.file:
         dest: /etc/cron.deny
         state: absent
-    - name: "SECTION2 | 2.4.1.8 | Ensure crontab is restricted to authorized users | set cron.allow"
+    - name: "SECTION2 | 2.4.1.9 | Ensure access to crontab is configured | set cron.allow"
       ansible.builtin.template:
         src: cron.allow.j2
         dest: /etc/cron.allow
@@ -349,7 +380,7 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION2 | 2.4.2.1 | Ensure at is restricted to authorized users"
+- name: "SECTION2 | 2.4.2.1 | Ensure access to at is configured"
   when:
     - cis_ubuntu2404_rule_2_4_2_1
     - service_status_cron.stdout in ('loadedactive','loadedinactive')
@@ -358,11 +389,11 @@
     - server_l1
     - workstation_l1
   block:
-    - name: "SECTION2 | 2.4.2.1 | Ensure at is restricted to authorized users | rm at.deny"
+    - name: "SECTION2 | 2.4.2.1 | Ensure access to at is configured | rm at.deny"
       ansible.builtin.file:
         dest: /etc/at.deny
         state: absent
-    - name: "SECTION2 | 2.4.2.1 | Ensure at is restricted to authorized users | set at.allow"
+    - name: "SECTION2 | 2.4.2.1 | Ensure access to at is configured | set at.allow"
       ansible.builtin.template:
         src: at.allow.j2
         dest: /etc/at.allow

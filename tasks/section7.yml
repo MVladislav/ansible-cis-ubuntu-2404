@@ -3,7 +3,7 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION7 | 7.1.1 | Ensure permissions on /etc/passwd are configured"
+- name: "SECTION7 | 7.1.1 | Ensure access to /etc/passwd is configured"
   ansible.builtin.file:
     dest: /etc/passwd
     owner: root
@@ -16,7 +16,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION7 | 7.1.2 | Ensure permissions on /etc/passwd- are configured"
+- name: "SECTION7 | 7.1.2 | Ensure access to /etc/passwd- is configured"
   ansible.builtin.file:
     dest: /etc/passwd-
     owner: root
@@ -30,7 +30,7 @@
     - workstation_l1
     - molecule-idempotence-notest
 
-- name: "SECTION7 | 7.1.3 | Ensure permissions on /etc/group are configured"
+- name: "SECTION7 | 7.1.3 | Ensure access to /etc/group is configured"
   ansible.builtin.file:
     dest: /etc/group
     owner: root
@@ -43,7 +43,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION7 | 7.1.4 | Ensure permissions on /etc/group- are configured"
+- name: "SECTION7 | 7.1.4 | Ensure access to /etc/group- is configured"
   ansible.builtin.file:
     dest: /etc/group-
     owner: root
@@ -56,7 +56,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION7 | 7.1.5 | Ensure permissions on /etc/shadow are configured"
+- name: "SECTION7 | 7.1.5 | Ensure access to /etc/shadow is configured"
   ansible.builtin.file:
     dest: /etc/shadow
     owner: root
@@ -69,7 +69,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION7 | 7.1.6 | Ensure permissions on /etc/shadow- are configured"
+- name: "SECTION7 | 7.1.6 | Ensure access to /etc/shadow- is configured"
   ansible.builtin.file:
     dest: /etc/shadow-
     owner: root
@@ -82,7 +82,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION7 | 7.1.7 | Ensure permissions on /etc/gshadow are configured"
+- name: "SECTION7 | 7.1.7 | Ensure access to /etc/gshadow is configured"
   ansible.builtin.file:
     dest: /etc/gshadow
     owner: root
@@ -95,7 +95,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION7 | 7.1.8 | Ensure permissions on /etc/gshadow- are configured"
+- name: "SECTION7 | 7.1.8 | Ensure access to /etc/gshadow- is configured"
   ansible.builtin.file:
     dest: /etc/gshadow-
     owner: root
@@ -108,7 +108,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION7 | 7.1.9 | Ensure permissions on /etc/shells are configured"
+- name: "SECTION7 | 7.1.9 | Ensure access to /etc/shells is configured"
   ansible.builtin.file:
     dest: /etc/shells
     owner: root
@@ -121,7 +121,7 @@
     - server_l1
     - workstation_l1
 
-- name: "SECTION7 | 7.1.10 | Ensure permissions on /etc/security/opasswd are configured"
+- name: "SECTION7 | 7.1.10 | Ensure access to /etc/security/opasswd is configured"
   ansible.builtin.file:
     dest: /etc/security/opasswd
     owner: root
@@ -145,11 +145,11 @@
     - name: "SECTION7 | 7.1.11 | Ensure world writable files and directories are secured | get list of world writable files"
       ansible.builtin.shell: >
         set -o pipefail &&
-        findmnt -Dkerno fstype,target | awk '($1 !~ /^\s*(nfs|proc|smb|vfat|iso9660|efivarfs|selinuxfs)/ && $2 !~ /^(\/run\/user\/|\/tmp|\/var\/tmp)/){print $2}' |
-        xargs -I '{}' find '{}' -xdev
-        ! -path "/run/user/*" ! -path "/proc/*" ! -path "*/containerd/*" ! -path "*/kubelet/pods/*" ! -path "*/kubelet/plugins/*" ! -path "/sys/*" ! -path "/snap/*"
-        ! -path "/media/*" ! -path "/mnt/*"
-        -type f -perm -0002 2>/dev/null
+        findmnt -Dkerno fstype,target |
+        awk '($1 !~ /^\s*(nfs|proc|cifs|smb|vfat|iso9660|efivarfs|selinuxfs|ncpfs)/ && $2 !~ /^\/(run|tmp|var\/tmp)(\/|$)/){print $2}' |
+        xargs -I '{}' find '{}' -mount -xdev
+        \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" \)
+        -prune -o -type f -perm -0002 2>/dev/null
       args:
         executable: "{{ cis_ubuntu2404_shell_executable }}"
       register: cis_ubuntu2404_no_world_writable_files
@@ -161,14 +161,16 @@
         dest: "{{ item }}"
         mode: o-w
       with_items: "{{ cis_ubuntu2404_no_world_writable_files.stdout_lines }}"
+      loop_control:
+        label: "{{ item }}"
     - name: "SECTION7 | 7.1.11 | Ensure world writable files and directories are secured | get list of world writable directories"
       ansible.builtin.shell: >
         set -o pipefail &&
-        findmnt -Dkerno fstype,target | awk '($1 !~ /^\s*(nfs|proc|smb|vfat|iso9660|efivarfs|selinuxfs)/ && $2 !~ /^(\/run\/user\/|\/tmp|\/var\/tmp)/){print $2}' |
-        xargs -I '{}' find '{}' -xdev
-        ! -path "/run/user/*" ! -path "/proc/*" ! -path "*/containerd/*" ! -path "*/kubelet/pods/*" ! -path "*/kubelet/plugins/*" ! -path "/sys/*" ! -path "/snap/*"
-        ! -path "/media/*" ! -path "/mnt/*"
-        -type d -perm -0002 ! -perm -1000 2>/dev/null
+        findmnt -Dkerno fstype,target |
+        awk '($1 !~ /^\s*(nfs|proc|cifs|smb|vfat|iso9660|efivarfs|selinuxfs|ncpfs)/ && $2 !~ /^\/(run|tmp|var\/tmp)(\/|$)/){print $2}' |
+        xargs -I '{}' find '{}' -mount -xdev
+        \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" \)
+        -prune -o -type d -perm -0002 ! -perm -1000 2>/dev/null
       args:
         executable: "{{ cis_ubuntu2404_shell_executable }}"
       register: cis_ubuntu2404_no_world_writable_directories
@@ -180,6 +182,8 @@
         dest: "{{ item }}"
         mode: a+t
       with_items: "{{ cis_ubuntu2404_no_world_writable_directories.stdout_lines }}"
+      loop_control:
+        label: "{{ item }}"
 
 - name: "SECTION7 | 7.1.12 | Ensure no files or directories without an owner and a group exist"
   when:
@@ -207,11 +211,10 @@
     - name: "SECTION7 | 7.1.12 | Ensure no files or directories without an owner and a group exist | print info"
       ansible.builtin.debug:
         msg: |
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_prefix }}
           Remove or set ownership and group ownership of these files and/or directories to an active user on the system as appropriate.
-          #############################################################################################
           {{ cis_ubuntu2404_unowned_or_ungrouped_files_and_directories.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_suffix }}
       when:
         - cis_ubuntu2404_unowned_or_ungrouped_files_and_directories.stdout_lines is defined
         - cis_ubuntu2404_unowned_or_ungrouped_files_and_directories.stdout_lines | length > 0
@@ -241,12 +244,11 @@
     - name: "SECTION7 | 7.1.13 | Ensure SUID and SGID files are reviewed | print info"
       ansible.builtin.debug:
         msg: |
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_prefix }}
           Ensure that no rogue SUID or SGID programs have been introduced into the system.
           Review the files returned by the action in the Audit section and confirm the integrity of these binaries.
-          #############################################################################################
           {{ cis_ubuntu2404_suid_executables.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_suffix }}
       when:
         - cis_ubuntu2404_suid_executables.stdout_lines is defined
         - cis_ubuntu2404_suid_executables.stdout_lines | length > 0
@@ -315,12 +317,11 @@
     - name: "SECTION7 | 7.2.3 | Ensure all groups in /etc/passwd exist in /etc/group | print info"
       ansible.builtin.debug:
         msg: |
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_prefix }}
           Analyze the output of the Audit step above and
           perform the appropriate action to correct any discrepancies found.
-          #############################################################################################
           {{ cis_ubuntu2404_groups_for_passwd_exists_in_group.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_suffix }}
       when:
         - cis_ubuntu2404_groups_for_passwd_exists_in_group.stdout_lines is defined
         - cis_ubuntu2404_groups_for_passwd_exists_in_group.stdout_lines | length > 0
@@ -390,12 +391,11 @@
     - name: "SECTION7 | 7.2.5 | Ensure no duplicate UIDs exist | print info"
       ansible.builtin.debug:
         msg: |
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_prefix }}
           Based on the results of the audit script, establish unique UIDs and
           review all files owned by the shared UIDs to determine which UID they are supposed to belong to.
-          #############################################################################################
           {{ cis_ubuntu2404_duplicate_uids.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_suffix }}
       when:
         - cis_ubuntu2404_duplicate_uids.stdout_lines is defined
         - cis_ubuntu2404_duplicate_uids.stdout_lines | length > 0
@@ -426,12 +426,11 @@
     - name: "SECTION7 | 7.2.6 | Ensure no duplicate GIDs exist | print info"
       ansible.builtin.debug:
         msg: |
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_prefix }}
           Based on the results of the audit script, establish unique GIDs and
           review all files owned by the shared GID to determine which group they are supposed to belong to.
-          #############################################################################################
           {{ cis_ubuntu2404_duplicate_gids.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_suffix }}
       when:
         - cis_ubuntu2404_duplicate_gids.stdout_lines is defined
         - cis_ubuntu2404_duplicate_gids.stdout_lines | length > 0
@@ -462,12 +461,11 @@
     - name: "SECTION7 | 7.2.7 | Ensure no duplicate user names exist | print info"
       ansible.builtin.debug:
         msg: |
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_prefix }}
           Based on the results of the audit script, establish unique user names for the users.
           File ownerships will automatically reflect the change as long as the users have unique UIDs.
-          #############################################################################################
           {{ cis_ubuntu2404_duplicate_user_names.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_suffix }}
       when:
         - cis_ubuntu2404_duplicate_user_names.stdout_lines is defined
         - cis_ubuntu2404_duplicate_user_names.stdout_lines | length > 0
@@ -498,12 +496,11 @@
     - name: "SECTION7 | 7.2.8 | Ensure no duplicate group names exist | print info"
       ansible.builtin.debug:
         msg: |
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_prefix }}
           Based on the results of the audit script, establish unique names for the user groups.
           File group ownerships will automatically reflect the change as long as the groups have unique GIDs.
-          #############################################################################################
           {{ cis_ubuntu2404_duplicate_group_names.stdout_lines | join(cis_ubuntu2404_print_info_join_by) }}
-          #############################################################################################
+          {{ cis_ubuntu2404_print_info_suffix }}
       when:
         - cis_ubuntu2404_duplicate_group_names.stdout_lines is defined
         - cis_ubuntu2404_duplicate_group_names.stdout_lines | length > 0
@@ -557,26 +554,55 @@
       changed_when: false
       failed_when: false
       check_mode: false
-    - name: "SECTION7 | 7.2.10 | Ensure local interactive user dot files access is configured | find dot files"
-      ansible.builtin.find:
-        paths: "{{ item.split()[1] }}"
-        patterns: ".??*"
-        file_type: file
-        hidden: true
-        recurse: true
+    - name: "SECTION7 | 7.2.10 | Ensure local interactive user dot files access is configured | find dot files on the user's filesystem"
+      ansible.builtin.command:
+        argv:
+          - find
+          - "{{ item.split()[1] }}"
+          - -xdev
+          - -type
+          - f
+          - -name
+          - .*
+          - -print
       loop: "{{ cis_ubuntu2404_local_interactive_user_dot_files.stdout_lines }}"
+      loop_control:
+        label: "{{ item.split()[0] }}:{{ item.split()[1] }}"
       when:
         - item.split()[1] is match('^/.+')
       register: cis_ubuntu2404_local_interactive_user_dot_files_found
-    - name: "SECTION7 | 7.2.10 | Ensure local interactive user dot files access is configured | set permission"
+      changed_when: false
+    - name: "SECTION7 | 7.2.10 | Ensure local interactive user dot files access is configured | set dot-file access"
       ansible.builtin.file:
-        path: "{{ item.1.path }}"
-        mode: "{{ '0600' if (item.1.path | basename) == '.bash_history' else 'u-x,g-wx,o-rwx' }}"
+        path: "{{ item.1 }}"
+        mode: "{{ 'u-x,g-rwx,o-rwx' if (item.1 | basename) in ['.bash_history', '.netrc'] else 'u-x,g-wx,o-rwx' }}"
         owner: "{{ item.0.item.split()[0] }}"
         group: "{{ item.0.item.split()[2] }}"
-      loop: "{{ cis_ubuntu2404_local_interactive_user_dot_files_found.results | subelements('files', skip_missing=True) }}"
+      loop: "{{ cis_ubuntu2404_local_interactive_user_dot_files_found.results | subelements('stdout_lines', skip_missing=True) }}"
       loop_control:
-        label: "{{ item.1.path }}"
+        label: "{{ item.1 }}"
       when:
         - item.0.item.split()[1] is match('^/.+')
-        - (item.1.path | basename) not in ['.forward', '.rhost', '.netrc']
+        - (item.1 | basename) not in ['.forward', '.rhost']
+    - name: "SECTION7 | 7.2.10 | Ensure local interactive user dot files access is configured | report .forward and .rhost files"
+      ansible.builtin.debug:
+        msg: |
+          {{ cis_ubuntu2404_print_info_prefix }}
+          Review and remove these .forward and .rhost files manually:
+          {{ cis_ubuntu2404_local_interactive_user_dot_files_found.results | default([])
+             | selectattr('stdout_lines', 'defined')
+             | map(attribute='stdout_lines')
+             | flatten
+             | select('match', '^.*\\.(forward|rhost)$')
+             | list
+             | join(cis_ubuntu2404_print_info_join_by) }}
+          {{ cis_ubuntu2404_print_info_suffix }}
+      when:
+        - >-
+          cis_ubuntu2404_local_interactive_user_dot_files_found.results | default([])
+          | selectattr('stdout_lines', 'defined')
+          | map(attribute='stdout_lines')
+          | flatten
+          | select('match', '^.*\\.(forward|rhost)$')
+          | list
+          | length > 0
