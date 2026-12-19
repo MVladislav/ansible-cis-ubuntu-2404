@@ -5,7 +5,7 @@ Thanks for taking the time to contribute to this role.
 ## Project
 
 An Ansible role that applies the hardening recommendations of the
-**CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0** to Ubuntu 24.04 hosts.
+**CIS Ubuntu Linux 24.04 LTS Benchmark v2.0.0** to Ubuntu 24.04 hosts.
 
 ## Development setup
 

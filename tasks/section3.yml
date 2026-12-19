@@ -37,7 +37,7 @@
         replace: "ipv6.disable={{ 0 if cis_ubuntu2404_required_ipv6 else 1 }}"
       notify: Update-grub
 
-- name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are disabled"
+- name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are not available"
   when:
     - cis_ubuntu2404_rule_3_1_2
   tags:
@@ -45,16 +45,16 @@
     - server_l1
     - workstation_l2
   block:
-    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are disabled | gather wireless .ko files"
+    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are not available | gather wireless .ko files"
       ansible.builtin.find:
         paths: "/lib/modules/{{ ansible_facts['kernel'] }}/kernel/drivers/net/wireless"
         patterns: "*.ko"
-        file_type: file
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_wireless_find
       changed_when: false
 
-    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are disabled | normalize list of modules"
+    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are not available | normalize list of modules"
       ansible.builtin.set_fact:
         cis_ubuntu2404_wireless_drivers: >-
           {{
@@ -63,12 +63,12 @@
               | map('regex_replace','\\.ko$','')) | list | unique | sort
           }}
 
-    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are disabled | ensure 'install <module> /bin/false' exists"
+    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are not available | ensure 'install <module> /bin/false' exists"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis-wireless.conf
+        path: /etc/modprobe.d/cis-wireless.conf
+        state: present
         regexp: "{{ cis_ubuntu2404_regex_base_search }}install {{ item }}(\\s|$)"
         line: "install {{ item }} /bin/false"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section1_owner_default }}"
         group: "{{ cis_ubuntu2404_section1_group_default }}"
@@ -80,12 +80,12 @@
       when:
         - cis_ubuntu2404_wireless_drivers | length > 0
 
-    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are disabled | ensure 'blacklist <module>' exists"
+    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are not available | ensure 'blacklist <module>' exists"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis-wireless.conf
+        path: /etc/modprobe.d/cis-wireless.conf
+        state: present
         regexp: "{{ cis_ubuntu2404_regex_base_search }}blacklist {{ item }}$"
         line: "blacklist {{ item }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section1_owner_default }}"
         group: "{{ cis_ubuntu2404_section1_group_default }}"
@@ -97,7 +97,7 @@
       when:
         - cis_ubuntu2404_wireless_drivers | length > 0
 
-    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are disabled | run depmod"
+    - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are not available | run depmod"
       ansible.builtin.command:
         cmd: depmod -a
       changed_when: false
@@ -117,6 +117,7 @@
       remove: "{{ cis_ubuntu2404_rule_3_1_3_remove }}"
   loop_control:
     loop_var: outer_item
+    label: "{{ outer_item.title }}"
   when:
     - cis_ubuntu2404_rule_3_1_3 or cis_ubuntu2404_rule_3_1_3_remove
   tags:
@@ -124,22 +125,109 @@
     - server_l1
     - workstation_l2
 
+- name: "SECTION3 | 3.1.4 | EXTENDED | Prefer IPv4 name resolution when IPv6 is disabled"
+  when:
+    - cis_ubuntu2404_rule_3_1_4
+  tags:
+    - rule_3_1
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION3 | 3.1.4 | EXTENDED | Prefer IPv4 name resolution when IPv6 is disabled | set IPv4 precedence"
+      ansible.builtin.lineinfile:
+        path: /etc/gai.conf
+        state: present
+        regexp: '^precedence\s+::ffff:0:0/96.*$'
+        line: "precedence ::ffff:0:0/96  100"
+        create: true
+        owner: root
+        group: root
+        mode: "0644"
+      when: not cis_ubuntu2404_required_ipv6
+    - name: "SECTION3 | 3.1.4 | EXTENDED | Prefer IPv4 name resolution when IPv6 is disabled | remove IPv4 precedence"
+      ansible.builtin.lineinfile:
+        path: /etc/gai.conf
+        state: absent
+        regexp: '^precedence\s+::ffff:0:0/96.*$'
+        owner: root
+        group: root
+        mode: "0644"
+      when: cis_ubuntu2404_required_ipv6
+
 # ------------------------------------------------------------------------------
 
-- name: "SECTION3 | 3.2.1 | Ensure dccp kernel module is not available"
+- name: "SECTION3 | 3.2.1 | Ensure atm kernel module is not available"
   when:
     - cis_ubuntu2404_rule_3_2_1
   tags:
     - rule_3_2
-    - server_l2
-    - workstation_l2
+    - server_l1
+    - workstation_l1
   block:
-    - name: "SECTION3 | 3.2.1 | Ensure dccp kernel module is not available | setting module and deny listing"
+    - name: "SECTION3 | 3.2.1 | Ensure atm kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
+        create: true
+        owner: "{{ cis_ubuntu2404_section3_owner_default }}"
+        group: "{{ cis_ubuntu2404_section3_group_default }}"
+        mode: "{{ cis_ubuntu2404_section3_mode_default }}"
+      with_items:
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install atm(\\s|$)"
+          line: "install atm /bin/false"
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist atm$"
+          line: "blacklist atm"
+    - name: "SECTION3 | 3.2.1 | Ensure atm kernel module is not available | unloading module"
+      community.general.modprobe:
+        name: atm
+        state: absent
+      when: ansible_facts['virtualization_type'] != "docker"
+
+- name: "SECTION3 | 3.2.2 | Ensure can kernel module is not available"
+  when:
+    - cis_ubuntu2404_rule_3_2_2
+  tags:
+    - rule_3_2
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION3 | 3.2.2 | Ensure can kernel module is not available | setting module and deny listing"
+      ansible.builtin.lineinfile:
+        path: /etc/modprobe.d/cis.conf
         state: present
+        regexp: "{{ item.reg }}"
+        line: "{{ item.line }}"
+        create: true
+        owner: "{{ cis_ubuntu2404_section3_owner_default }}"
+        group: "{{ cis_ubuntu2404_section3_group_default }}"
+        mode: "{{ cis_ubuntu2404_section3_mode_default }}"
+      with_items:
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install can(\\s|$)"
+          line: "install can /bin/false"
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist can$"
+          line: "blacklist can"
+    - name: "SECTION3 | 3.2.2 | Ensure can kernel module is not available | unloading module"
+      community.general.modprobe:
+        name: can
+        state: absent
+      when: ansible_facts['virtualization_type'] != "docker"
+
+- name: "SECTION3 | 3.2.3 | Ensure dccp kernel module is not available"
+  when:
+    - cis_ubuntu2404_rule_3_2_3
+  tags:
+    - rule_3_2
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION3 | 3.2.3 | Ensure dccp kernel module is not available | setting module and deny listing"
+      ansible.builtin.lineinfile:
+        path: /etc/modprobe.d/cis.conf
+        state: present
+        regexp: "{{ item.reg }}"
+        line: "{{ item.line }}"
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"
@@ -149,55 +237,26 @@
           line: "install dccp /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist dccp$"
           line: "blacklist dccp"
-    - name: "SECTION3 | 3.2.1 | Ensure dccp kernel module is not available | unloading module"
+    - name: "SECTION3 | 3.2.3 | Ensure dccp kernel module is not available | unloading module"
       community.general.modprobe:
         name: dccp
         state: absent
       when: ansible_facts['virtualization_type'] != "docker"
 
-- name: "SECTION3 | 3.2.2 | Ensure tipc kernel module is not available"
+- name: "SECTION3 | 3.2.4 | Ensure rds kernel module is not available"
   when:
-    - cis_ubuntu2404_rule_3_2_2
+    - cis_ubuntu2404_rule_3_2_4
   tags:
     - rule_3_2
-    - server_l2
-    - workstation_l2
+    - server_l1
+    - workstation_l1
   block:
-    - name: "SECTION3 | 3.2.2 | Ensure tipc kernel module is not available | setting module and deny listing"
+    - name: "SECTION3 | 3.2.4 | Ensure rds kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
-        state: present
-        create: true
-        owner: "{{ cis_ubuntu2404_section3_owner_default }}"
-        group: "{{ cis_ubuntu2404_section3_group_default }}"
-        mode: "{{ cis_ubuntu2404_section3_mode_default }}"
-      with_items:
-        - reg: "{{ cis_ubuntu2404_regex_base_search }}install tipc(\\s|$)"
-          line: "install tipc /bin/false"
-        - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist tipc$"
-          line: "blacklist tipc"
-    - name: "SECTION3 | 3.2.2 | Ensure tipc kernel module is not available | unloading module"
-      community.general.modprobe:
-        name: tipc
-        state: absent
-      when: ansible_facts['virtualization_type'] != "docker"
-
-- name: "SECTION3 | 3.2.3 | Ensure rds kernel module is not available"
-  when:
-    - cis_ubuntu2404_rule_3_2_3
-  tags:
-    - rule_3_2
-    - server_l2
-    - workstation_l2
-  block:
-    - name: "SECTION3 | 3.2.3 | Ensure rds kernel module is not available | setting module and deny listing"
-      ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
-        regexp: "{{ item.reg }}"
-        line: "{{ item.line }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"
@@ -207,26 +266,26 @@
           line: "install rds /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist rds$"
           line: "blacklist rds"
-    - name: "SECTION3 | 3.2.3 | Ensure rds kernel module is not available | unloading module"
+    - name: "SECTION3 | 3.2.4 | Ensure rds kernel module is not available | unloading module"
       community.general.modprobe:
         name: rds
         state: absent
       when: ansible_facts['virtualization_type'] != "docker"
 
-- name: "SECTION3 | 3.2.4 | Ensure sctp kernel module is not available"
+- name: "SECTION3 | 3.2.5 | Ensure sctp kernel module is not available"
   when:
-    - cis_ubuntu2404_rule_3_2_4
+    - cis_ubuntu2404_rule_3_2_5
   tags:
     - rule_3_2
-    - server_l2
-    - workstation_l2
+    - server_l1
+    - workstation_l1
   block:
-    - name: "SECTION3 | 3.2.4 | Ensure sctp kernel module is not available | setting module and deny listing"
+    - name: "SECTION3 | 3.2.5 | Ensure sctp kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"
@@ -236,220 +295,456 @@
           line: "install sctp /bin/false"
         - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist sctp$"
           line: "blacklist sctp"
-    - name: "SECTION3 | 3.2.4 | Ensure sctp kernel module is not available | unloading module"
+    - name: "SECTION3 | 3.2.5 | Ensure sctp kernel module is not available | unloading module"
       community.general.modprobe:
         name: sctp
         state: absent
       when: ansible_facts['virtualization_type'] != "docker"
 
+- name: "SECTION3 | 3.2.6 | Ensure tipc kernel module is not available"
+  when:
+    - cis_ubuntu2404_rule_3_2_6
+  tags:
+    - rule_3_2
+    - server_l1
+    - workstation_l1
+  block:
+    - name: "SECTION3 | 3.2.6 | Ensure tipc kernel module is not available | setting module and deny listing"
+      ansible.builtin.lineinfile:
+        path: /etc/modprobe.d/cis.conf
+        state: present
+        regexp: "{{ item.reg }}"
+        line: "{{ item.line }}"
+        create: true
+        owner: "{{ cis_ubuntu2404_section3_owner_default }}"
+        group: "{{ cis_ubuntu2404_section3_group_default }}"
+        mode: "{{ cis_ubuntu2404_section3_mode_default }}"
+      with_items:
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}install tipc(\\s|$)"
+          line: "install tipc /bin/false"
+        - reg: "{{ cis_ubuntu2404_regex_base_search }}blacklist tipc$"
+          line: "blacklist tipc"
+    - name: "SECTION3 | 3.2.6 | Ensure tipc kernel module is not available | unloading module"
+      community.general.modprobe:
+        name: tipc
+        state: absent
+      when: ansible_facts['virtualization_type'] != "docker"
+
 # ------------------------------------------------------------------------------
 
-- name: "SECTION3 | 3.3.1 | Ensure ip forwarding is disabled"
+- name: "SECTION3 | 3.3.1.1 | Ensure net.ipv4.ip_forward is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.ip_forward
     value: "0"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.ip_forward
-    - net.ipv6.conf.all.forwarding
   when:
-    - cis_ubuntu2404_rule_3_3_1
+    - cis_ubuntu2404_rule_3_3_1_1
   tags:
     - rule_3_3
-    - server_l1
+    - server_l2
     - workstation_l1
 
-- name: "SECTION3 | 3.3.2 | Ensure packet redirect sending is disabled"
+- name: "SECTION3 | 3.3.1.2 | Ensure net.ipv4.conf.all.forwarding is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.conf.all.forwarding
     value: "0"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.conf.all.send_redirects
-    - net.ipv4.conf.default.send_redirects
   when:
-    - cis_ubuntu2404_rule_3_3_2
+    - cis_ubuntu2404_rule_3_3_1_2
   tags:
     - rule_3_3
     - server_l1
     - workstation_l1
 
-- name: "SECTION3 | 3.3.3 | Ensure bogus icmp responses are ignored"
+- name: "SECTION3 | 3.3.1.3 | Ensure net.ipv4.conf.default.forwarding is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.conf.default.forwarding
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_3
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.1.4 | Ensure net.ipv4.conf.all.send_redirects is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.conf.all.send_redirects
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_4
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.1.5 | Ensure net.ipv4.conf.default.send_redirects is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.conf.default.send_redirects
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_5
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.1.6 | Ensure net.ipv4.icmp_ignore_bogus_error_responses is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.icmp_ignore_bogus_error_responses
     value: "1"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.icmp_ignore_bogus_error_responses
   when:
-    - cis_ubuntu2404_rule_3_3_3
+    - cis_ubuntu2404_rule_3_3_1_6
   tags:
     - rule_3_3
     - server_l1
     - workstation_l1
 
-- name: "SECTION3 | 3.3.4 | Ensure broadcast icmp requests are ignored"
+- name: "SECTION3 | 3.3.1.7 | Ensure net.ipv4.icmp_echo_ignore_broadcasts is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.icmp_echo_ignore_broadcasts
     value: "1"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.icmp_echo_ignore_broadcasts
   when:
-    - cis_ubuntu2404_rule_3_3_4
+    - cis_ubuntu2404_rule_3_3_1_7
   tags:
     - rule_3_3
     - server_l1
     - workstation_l1
 
-- name: "SECTION3 | 3.3.5 | Ensure ICMP redirects are not accepted"
+- name: "SECTION3 | 3.3.1.8 | Ensure net.ipv4.conf.all.accept_redirects is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.conf.all.accept_redirects
     value: "0"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.conf.all.accept_redirects
-    - net.ipv4.conf.default.accept_redirects
-    - net.ipv6.conf.all.accept_redirects
-    - net.ipv6.conf.default.accept_redirects
   when:
-    - cis_ubuntu2404_rule_3_3_5
+    - cis_ubuntu2404_rule_3_3_1_8
   tags:
     - rule_3_3
     - server_l1
     - workstation_l1
 
-- name: "SECTION3 | 3.3.6 | Ensure secure ICMP redirects are not accepted"
+- name: "SECTION3 | 3.3.1.9 | Ensure net.ipv4.conf.default.accept_redirects is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.conf.default.accept_redirects
     value: "0"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.conf.default.secure_redirects
-    - net.ipv4.conf.all.secure_redirects
   when:
-    - cis_ubuntu2404_rule_3_3_6
+    - cis_ubuntu2404_rule_3_3_1_9
   tags:
     - rule_3_3
     - server_l1
     - workstation_l1
 
-- name: "SECTION3 | 3.3.7 | Ensure Reverse Path Filtering is enabled"
+- name: "SECTION3 | 3.3.1.10 | Ensure net.ipv4.conf.all.secure_redirects is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.conf.all.secure_redirects
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_10
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.1.11 | Ensure net.ipv4.conf.default.secure_redirects is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.conf.default.secure_redirects
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_11
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.1.12 | Ensure net.ipv4.conf.all.rp_filter is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.conf.all.rp_filter
     value: "1"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.conf.all.rp_filter
-    - net.ipv4.conf.default.rp_filter
   when:
-    - cis_ubuntu2404_rule_3_3_7
+    - cis_ubuntu2404_rule_3_3_1_12
   tags:
     - rule_3_3
     - server_l1
     - workstation_l1
 
-- name: "SECTION3 | 3.3.8 | Ensure source routed packets are not accepted"
+- name: "SECTION3 | 3.3.1.13 | Ensure net.ipv4.conf.default.rp_filter is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
-    value: "0"
-    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
-    sysctl_set: true
-    state: present
-    reload: true
-    ignoreerrors: true
-  with_items:
-    - net.ipv4.conf.all.accept_source_route
-    - net.ipv4.conf.default.accept_source_route
-    - net.ipv6.conf.all.accept_source_route
-    - net.ipv6.conf.default.accept_source_route
-  when:
-    - cis_ubuntu2404_rule_3_3_8
-  tags:
-    - rule_3_3
-    - server_l1
-    - workstation_l1
-
-- name: "SECTION3 | 3.3.9 | Ensure suspicious packets are logged"
-  ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.conf.default.rp_filter
     value: "1"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.conf.all.log_martians
-    - net.ipv4.conf.default.log_martians
   when:
-    - cis_ubuntu2404_rule_3_3_9
+    - cis_ubuntu2404_rule_3_3_1_13
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.1.14 | Ensure net.ipv4.conf.all.accept_source_route is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.conf.all.accept_source_route
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_14
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.1.15 | Ensure net.ipv4.conf.default.accept_source_route is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.conf.default.accept_source_route
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_15
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.1.16 | Ensure net.ipv4.conf.all.log_martians is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.conf.all.log_martians
+    value: "1"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_16
   tags:
     - rule_3_3
     - server_l1
     - workstation_l1
     - molecule-idempotence-notest
 
-- name: "SECTION3 | 3.3.10 | Ensure TCP SYN Cookies is enabled"
+- name: "SECTION3 | 3.3.1.17 | Ensure net.ipv4.conf.default.log_martians is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv4.conf.default.log_martians
     value: "1"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv4.tcp_syncookies
   when:
-    - cis_ubuntu2404_rule_3_3_10
+    - cis_ubuntu2404_rule_3_3_1_17
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+    - molecule-idempotence-notest
+
+- name: "SECTION3 | 3.3.1.18 | Ensure net.ipv4.tcp_syncookies is configured"
+  ansible.posix.sysctl:
+    name: net.ipv4.tcp_syncookies
+    value: "1"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_1_18
   tags:
     - rule_3_3
     - server_l1
     - workstation_l1
 
-- name: "SECTION3 | 3.3.11 | Ensure IPv6 router advertisements are not accepted"
+- name: "SECTION3 | 3.3.2.1 | Ensure net.ipv6.conf.all.forwarding is configured"
   ansible.posix.sysctl:
-    name: "{{ item }}"
+    name: net.ipv6.conf.all.forwarding
     value: "0"
     sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
     sysctl_set: true
     state: present
     reload: true
     ignoreerrors: true
-  with_items:
-    - net.ipv6.conf.all.accept_ra
-    - net.ipv6.conf.default.accept_ra
   when:
-    - cis_ubuntu2404_rule_3_3_11
+    - cis_ubuntu2404_rule_3_3_2_1
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.2.2 | Ensure net.ipv6.conf.default.forwarding is configured"
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.default.forwarding
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_2_2
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.2.3 | Ensure net.ipv6.conf.all.accept_redirects is configured"
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.all.accept_redirects
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_2_3
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.2.4 | Ensure net.ipv6.conf.default.accept_redirects is configured"
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.default.accept_redirects
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_2_4
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.2.5 | Ensure net.ipv6.conf.all.accept_source_route is configured"
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.all.accept_source_route
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_2_5
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.2.6 | Ensure net.ipv6.conf.default.accept_source_route is configured"
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.default.accept_source_route
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_2_6
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.2.7 | Ensure net.ipv6.conf.all.accept_ra is configured"
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.all.accept_ra
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_2_7
+  tags:
+    - rule_3_3
+    - server_l1
+    - workstation_l1
+
+- name: "SECTION3 | 3.3.2.8 | Ensure net.ipv6.conf.default.accept_ra is configured"
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.default.accept_ra
+    value: "0"
+    sysctl_file: "{{ cis_ubuntu2404_sysctl_file_path }}"
+    sysctl_set: true
+    state: present
+    reload: true
+    ignoreerrors: true
+  when:
+    - cis_ubuntu2404_rule_3_3_2_8
   tags:
     - rule_3_3
     - server_l1

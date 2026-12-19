@@ -23,11 +23,11 @@
 
 ---
 
-This Ansible role provides remediation for **Ubuntu 24.04** against the **CIS Ubuntu Linux Benchmark v1.0.0**. \
+This Ansible role provides remediation for **Ubuntu 24.04** against the **CIS Ubuntu Linux Benchmark v2.0.0**. \
 It does not certify a host as compliant: effective state depends on enabled rules, operator-selected settings, target facts, and manual review. \
 Tailor and test the configuration for your environment before production use.
 
-Based on **[CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0](https://downloads.cisecurity.org/#/)**.
+Based on **[CIS Ubuntu Linux 24.04 LTS Benchmark v2.0.0](https://downloads.cisecurity.org/#/)**.
 
 Molecule CI scenarios:
 
@@ -95,25 +95,37 @@ cis_ubuntu2404_rule_5_1_0: true
 # Extend the default sshd_config hardening, which not defined within CIS,
 # by include more configuration based on https://infosec.mozilla.org/guidelines/openssh.html.
 # 'true' by default, but only runs if
-#  - 'cis_ubuntu2404_rule_5_1_24' is enabled and
-#    'cis_ubuntu2404_rule_5_1_24_ssh_pub_key' is defined or
+#  - 'cis_ubuntu2404_rule_5_1_26' is enabled and
+#    'cis_ubuntu2404_rule_5_1_26_ssh_pub_key' is defined or
 #  - 'cis_ubuntu2404_ssh_password_authentication' is equals 'yes'
-cis_ubuntu2404_rule_5_1_23: true
+cis_ubuntu2404_rule_5_1_25: true
 
 # Avoid SSH login lockout by specifying the user and public key for SSH access.
-# Lockout will happen when 'cis_ubuntu2404_rule_5_1_19', 'cis_ubuntu2404_rule_5_1_20' and 'cis_ubuntu2404_rule_5_1_23' are used.
+# Lockout will happen when 'cis_ubuntu2404_rule_5_1_19', 'cis_ubuntu2404_rule_5_1_20' and 'cis_ubuntu2404_rule_5_1_25' are used.
 # Replace the placeholder with a real key; the pre-check rejects the placeholder.
 # Leave the variable undefined to skip adding a key, or set the rule to false.
-cis_ubuntu2404_rule_5_1_24: true
-cis_ubuntu2404_rule_5_1_24_ssh_user: "{{ ansible_user }}"
-# cis_ubuntu2404_rule_5_1_24_ssh_pub_key: "<ADD_PUB_KEY>"
+cis_ubuntu2404_rule_5_1_26: true
+cis_ubuntu2404_rule_5_1_26_ssh_user: "{{ ansible_user }}"
+# cis_ubuntu2404_rule_5_1_26_ssh_pub_key: "<ADD_PUB_KEY>"
 
 # Set for auditd inside auditd.conf the key for 'log_file' to be save in upcoming configurations
 # 'true' by default.
 cis_ubuntu2404_rule_6_2_4_0: true
 
+# Create the GDM and local dconf directories used by the GDM controls
+cis_ubuntu2404_rule_1_7_0: true
+
 # Fix dconf system databases permissions
 cis_ubuntu2404_rule_1_7_11: true
+
+# Prefer IPv4 name resolution when IPv6 is disabled
+cis_ubuntu2404_rule_3_1_4: true
+
+# EXTENDED firewall implementations (CIS v2.0.0 section 4 only covers ufw).
+# The nftables (4.3.x), iptables/ip6tables (4.4.x) rules and the single-utility
+# audit (4.2.0) stay available and are controlled by their
+# 'cis_ubuntu2404_rule_4_*' switches in defaults/main.yml. Select the
+# implementation with 'cis_ubuntu2404_firewall: ufw | nftables | iptables'.
 ```
 
 ### Variables which differ from the CIS recommendation by default
@@ -121,9 +133,10 @@ cis_ubuntu2404_rule_1_7_11: true
 > _change default configured values, to be CIS recommended if needed_
 
 ```yaml
-# AppArmor: 1.3.1.3 runs in complain mode; 1.3.1.4 (enforcing) is disabled by default
+# AppArmor: profiles are set to complain mode by default (CIS 1.3.1.3 expects
+# enforce). Profiles that are already enforcing are never downgraded.
 cis_ubuntu2404_rule_1_3_1_3: true
-cis_ubuntu2404_rule_1_3_1_4: false
+cis_ubuntu2404_apparmor_mode: complain # complain | enforce
 
 # Ensure bootloader password is set
 cis_ubuntu2404_set_boot_pass: false
@@ -177,7 +190,7 @@ cis_ubuntu2404_config_aide: true
 ### Variables to check and set for own purpose
 
 ```yaml
-# With rule 'cis_ubuntu2404_rule_1_1_1_10', known vulnerable, unused filesystem modules are disabled.
+# With rule 'cis_ubuntu2404_rule_1_1_1_11', known vulnerable, unused filesystem modules are disabled.
 # Mounted filesystems are skipped automatically; list any additional site-required modules here.
 cis_ubuntu2404_fs_ignored:
   - xfs
@@ -189,10 +202,10 @@ cis_ubuntu2404_fs_ignored:
 # 1.2.2.1 applies apt 'safe' upgrades; set to false if updates are managed elsewhere
 cis_ubuntu2404_rule_1_2_2_1: true
 
-# list will be auto gathered if unset (cis_ubuntu2404_rule_1_3_1_3)
+# list will be auto gathered if unset and 'cis_ubuntu2404_apparmor_mode: complain'
 # you can define profiles by your own, which should be set as complain profile
 cis_ubuntu2404_apparmor_update_to_complain_profiles: []
-# list will be auto gathered if unset (cis_ubuntu2404_rule_1_3_1_4)
+# list will be auto gathered if unset and 'cis_ubuntu2404_apparmor_mode: enforce'
 # you can define profiles by your own, which should be set as enforce profile
 cis_ubuntu2404_apparmor_update_to_enforce_profiles: []
 
@@ -204,7 +217,10 @@ cis_ubuntu2404_time_synchronization_time_server:
   - uri: ntp.ubuntu.com
     config: iburst
 
-# cron allow users  (cis_ubuntu2404_rule_2_4_1_8)
+# kernel.kptr_restrict (cis_ubuntu2404_rule_1_5_8) - CIS accepts 1 or 2
+cis_ubuntu2404_sysctl_kernel_kptr_restrict: 2
+
+# cron allow users  (cis_ubuntu2404_rule_2_4_1_9)
 cis_ubuntu2404_cron_allow_users:
   - root
 # at allow users  (cis_ubuntu2404_rule_2_4_2_1)
@@ -243,7 +259,7 @@ cis_ubuntu2404_password_complexity:
   - key: "lcredit"
     value: "-1"
 
-# journald log file rotation (cis_ubuntu2404_rule_6_1_1_3)
+# journald log file rotation (cis_ubuntu2404_rule_6_1_1_1_5)
 cis_ubuntu2404_journald_system_max_use: 4G
 cis_ubuntu2404_journald_system_keep_free: 8G
 cis_ubuntu2404_journald_runtime_max_use: 256M
@@ -256,16 +272,13 @@ cis_ubuntu2404_journald_max_file_sec: 1month
 These controls either report findings for an operator or apply only a safe baseline and report exceptions that need review.
 
 ```yaml
-# SECTION1 | 1.2.1.1 | Ensure GPG keys are configured
+# SECTION1 | 1.2.1.1 | Ensure the source.list and .source files use the Signed-By option
 cis_ubuntu2404_rule_1_2_1_1: true
-# SECTION1 | 1.2.1.2 | Ensure package manager repositories are configured
-cis_ubuntu2404_rule_1_2_1_2: true
+# SECTION1 | 1.6.4 | Ensure pam_motd is configured
+cis_ubuntu2404_rule_1_6_4: true
 
-# SECTION2 | 2.1.22 | Ensure only approved services are listening on a network interface
-cis_ubuntu2404_rule_2_1_22: true
-
-# SECTION4 | 4.1.1 | Ensure a single firewall configuration utility is in use
-cis_ubuntu2404_rule_4_1_1: true
+# SECTION2 | 2.1.4 | Ensure only approved services are listening on a network interface
+cis_ubuntu2404_rule_2_1_4: true
 
 # SECTION5 | 5.4.1.5 | Ensure inactive password lock is configured
 cis_ubuntu2404_rule_5_4_1_5: true
@@ -282,8 +295,11 @@ cis_ubuntu2404_rule_5_4_2_5: true
 # SECTION5 | 5.4.2.7 | Ensure system accounts do not have a valid login shell
 cis_ubuntu2404_rule_5_4_2_7: true
 
-# SECTION6 | 6.2.3.21 | Ensure running and on-disk audit rules are aligned
-cis_ubuntu2404_rule_6_2_3_21: true
+# SECTION6 | 6.1.2.10 | Ensure rsyslog CA certificates are configured
+cis_ubuntu2404_rule_6_1_2_10: true
+
+# SECTION6 | 6.2.3.30 | Ensure the running and on disk configuration is the same
+cis_ubuntu2404_rule_6_2_3_30: true
 
 # SECTION7 | 7.1.12 | Ensure no files or directories without an owner and a group exist
 cis_ubuntu2404_rule_7_1_12: true
@@ -300,6 +316,8 @@ cis_ubuntu2404_rule_7_2_6: true
 cis_ubuntu2404_rule_7_2_7: true
 # SECTION7 | 7.2.8 | Ensure no duplicate group names exist
 cis_ubuntu2404_rule_7_2_8: true
+# SECTION7 | 7.2.10 | Ensure local interactive user dot files access is configured
+cis_ubuntu2404_rule_7_2_10: true
 ```
 
 ## Dependencies
@@ -328,13 +346,13 @@ Example usage can be found also [here](https://github.com/MVladislav/ansible-env
       # -------------------------
       cis_ubuntu2404_rule_1_1_1_7: false # squashfs - IMPACT: Snap packages utilizes squashfs as a compressed filesystem, disabling squashfs will cause Snap packages to fail.
       # -------------------------
-      cis_ubuntu2404_rule_5_1_24: true
-      cis_ubuntu2404_rule_5_1_24_ssh_user: "{{ ansible_user }}"
+      cis_ubuntu2404_rule_5_1_26: true
+      cis_ubuntu2404_rule_5_1_26_ssh_user: "{{ ansible_user }}"
       # Replace this placeholder with a real key before running the playbook.
-      cis_ubuntu2404_rule_5_1_24_ssh_pub_key: "<ADD_PUB_KEY>"
+      cis_ubuntu2404_rule_5_1_26_ssh_pub_key: "<ADD_PUB_KEY>"
       # -------------------------
-      cis_ubuntu2404_rule_1_3_1_3: true # AppArmor complain mode
-      cis_ubuntu2404_rule_1_3_1_4: false # AppArmor enforce mode
+      cis_ubuntu2404_rule_1_3_1_3: true # AppArmor profile handling
+      cis_ubuntu2404_apparmor_mode: complain # complain | enforce
       # -------------------------
       cis_ubuntu2404_set_boot_pass: false # bootloader password (disabled)
       cis_ubuntu2404_disable_boot_pass: true # bootloader password (disabled with cis_ubuntu2404_set_boot_pass)
@@ -374,7 +392,7 @@ Example usage can be found also [here](https://github.com/MVladislav/ansible-env
       # -------------------------
       cis_ubuntu2404_faillock_deny: 5
       cis_ubuntu2404_faillock_unlock_time: 900
-      cis_ubuntu2404_faillock_minlen: 8
+      cis_ubuntu2404_faillock_minlen: 14
       cis_ubuntu2404_password_complexity:
         - key: "minclass"
           value: "3"
@@ -414,11 +432,11 @@ The table reports implementation coverage, not a guarantee that every recommenda
 
 | Key                                                  | Count |
 | :--------------------------------------------------- | :---- |
-| 🟢 Implemented                                       | 275   |
-| 🟡 Partly Implemented or print info for manual check | 19    |
+| 🟢 Implemented                                       | 295   |
+| 🟡 Partly Implemented or print info for manual check | 20    |
 | 🔴 Not Implemented                                   | 18    |
-| Total                                                | 312   |
-| Coverage (Implemented/Partly vs Total)               | 94.23 |
+| Total                                                | 333   |
+| Coverage (Implemented/Partly vs Total)               | 94.59 |
 
 | ID        | CIS Benchmark Recommendation Set                                                                 | Yes | Y/N | No  |
 | :-------- | :----------------------------------------------------------------------------------------------- | :-: | :-: | :-: |
@@ -430,19 +448,20 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 1.1.1.3   | Ensure hfs kernel module is not available (Automated)                                            | 🟢  |     |     |
 | 1.1.1.4   | Ensure hfsplus kernel module is not available (Automated)                                        | 🟢  |     |     |
 | 1.1.1.5   | Ensure jffs2 kernel module is not available (Automated)                                          | 🟢  |     |     |
-| 1.1.1.6   | Ensure overlayfs kernel module is not available (Automated)                                      | 🟢  |     |     |
+| 1.1.1.6   | Ensure overlay kernel module is not available (Automated)                                        | 🟢  |     |     |
 | 1.1.1.7   | Ensure squashfs kernel module is not available (Automated)                                       | 🟢  |     |     |
 | 1.1.1.8   | Ensure udf kernel module is not available (Automated)                                            | 🟢  |     |     |
-| 1.1.1.9   | Ensure usb-storage kernel module is not available (Automated)                                    | 🟢  |     |     |
-| 1.1.1.10  | Ensure unused filesystems kernel modules are not available (Manual)                              | 🟢  |     |     |
+| 1.1.1.9   | Ensure firewire-core kernel module is not available (Automated)                                  | 🟢  |     |     |
+| 1.1.1.10  | Ensure usb-storage kernel module is not available (Automated)                                    | 🟢  |     |     |
+| 1.1.1.11  | Ensure unused filesystems kernel modules are not available (Manual)                              | 🟢  |     |     |
 | 1.1.2     | **Configure Filesystem Partitions**                                                              | 🟢  |     |     |
 | 1.1.2.1   | **Configure /tmp**                                                                               | 🟢  |     |     |
-| 1.1.2.1.1 | Ensure /tmp is a separate partition (Automated)                                                  | 🟢  |     |     |
+| 1.1.2.1.1 | Ensure /tmp is tmpfs or a separate partition (Automated)                                         | 🟢  |     |     |
 | 1.1.2.1.2 | Ensure nodev option set on /tmp partition (Automated)                                            | 🟢  |     |     |
 | 1.1.2.1.3 | Ensure nosuid option set on /tmp partition (Automated)                                           | 🟢  |     |     |
 | 1.1.2.1.4 | Ensure noexec option set on /tmp partition (Automated)                                           | 🟢  |     |     |
 | 1.1.2.2   | **Configure /dev/shm**                                                                           | 🟢  |     |     |
-| 1.1.2.2.1 | Ensure /dev/shm is a separate partition (Automated)                                              | 🟢  |     |     |
+| 1.1.2.2.1 | Ensure /dev/shm is tmpfs or a separate partition (Automated)                                     | 🟢  |     |     |
 | 1.1.2.2.2 | Ensure nodev option set on /dev/shm partition (Automated)                                        | 🟢  |     |     |
 | 1.1.2.2.3 | Ensure nosuid option set on /dev/shm partition (Automated)                                       | 🟢  |     |     |
 | 1.1.2.2.4 | Ensure noexec option set on /dev/shm partition (Automated)                                       | 🟢  |     |     |
@@ -471,69 +490,85 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 1.1.2.7.4 | Ensure noexec option set on /var/log/audit partition (Automated)                                 |     |     | 🔴  |
 | 1.2       | **Package Management**                                                                           |     | 🟡  |     |
 | 1.2.1     | **Configure Package Repositories**                                                               |     | 🟡  |     |
-| 1.2.1.1   | Ensure GPG keys are configured (Manual)                                                          |     | 🟡  |     |
-| 1.2.1.2   | Ensure package manager repositories are configured (Manual)                                      |     | 🟡  |     |
+| 1.2.1.1   | Ensure the source.list and .source files use the Signed-By option (Manual)                       |     | 🟡  |     |
+| 1.2.1.2   | Ensure weak dependencies are configured (Automated)                                              | 🟢  |     |     |
+| 1.2.1.3   | Ensure access to gpg key files are configured (Automated)                                        | 🟢  |     |     |
+| 1.2.1.4   | Ensure access to /etc/apt/trusted.gpg.d directory is configured (Automated)                      | 🟢  |     |     |
+| 1.2.1.5   | Ensure access to /etc/apt/auth.conf.d directory is configured (Automated)                        | 🟢  |     |     |
+| 1.2.1.6   | Ensure access to files in the /etc/apt/auth.conf.d/ directory is configured (Automated)          | 🟢  |     |     |
+| 1.2.1.7   | Ensure access to /usr/share/keyrings directory is configured (Automated)                         | 🟢  |     |     |
+| 1.2.1.8   | Ensure access to /etc/apt/sources.list.d directory is configured (Automated)                     | 🟢  |     |     |
+| 1.2.1.9   | Ensure access to files in /etc/apt/sources.list.d are configured (Automated)                     | 🟢  |     |     |
 | 1.2.2     | **Configure Package Updates**                                                                    | 🟢  |     |     |
 | 1.2.2.1   | Ensure updates, patches, and additional security software are installed (Manual)                 | 🟢  |     |     |
 | 1.3       | **Mandatory Access Control**                                                                     | 🟢  |     |     |
 | 1.3.1     | **Configure AppArmor**                                                                           | 🟢  |     |     |
-| 1.3.1.1   | Ensure AppArmor is installed (Automated)                                                         | 🟢  |     |     |
-| 1.3.1.2   | Ensure AppArmor is enabled in the bootloader configuration (Automated)                           | 🟢  |     |     |
-| 1.3.1.3   | Ensure all AppArmor Profiles are in enforce or complain mode (Automated)                         | 🟢  |     |     |
-| 1.3.1.4   | Ensure all AppArmor Profiles are enforcing (Automated)                                           | 🟢  |     |     |
+| 1.3.1.1   | Ensure apparmor packages are installed (Automated)                                               | 🟢  |     |     |
+| 1.3.1.2   | Ensure AppArmor is enabled (Automated)                                                           | 🟢  |     |     |
+| 1.3.1.3   | Ensure all AppArmor Profiles are enforcing (Automated)                                           | 🟢  |     |     |
+| 1.3.1.4   | Ensure apparmor_restrict_unprivileged_unconfined is enabled (Automated)                          | 🟢  |     |     |
 | 1.4       | **Configure Bootloader**                                                                         | 🟢  |     |     |
 | 1.4.1     | Ensure bootloader password is set (Automated)                                                    | 🟢  |     |     |
 | 1.4.2     | Ensure access to bootloader config is configured (Automated)                                     | 🟢  |     |     |
 | 1.5       | **Configure Additional Process Hardening**                                                       | 🟢  |     |     |
-| 1.5.1     | Ensure address space layout randomization is enabled (Automated)                                 | 🟢  |     |     |
-| 1.5.2     | Ensure ptrace_scope is restricted (Automated)                                                    | 🟢  |     |     |
-| 1.5.3     | Ensure core dumps are restricted (Automated)                                                     | 🟢  |     |     |
-| 1.5.4     | Ensure prelink is not installed (Automated)                                                      | 🟢  |     |     |
-| 1.5.5     | Ensure Automatic Error Reporting is not enabled (Automated)                                      | 🟢  |     |     |
+| 1.5.1     | Ensure fs.protected_hardlinks is configured (Automated)                                          | 🟢  |     |     |
+| 1.5.2     | Ensure fs.protected_symlinks is configured (Automated)                                           | 🟢  |     |     |
+| 1.5.3     | Ensure kernel.yama.ptrace_scope is configured (Automated)                                        | 🟢  |     |     |
+| 1.5.4     | Ensure fs.suid_dumpable is configured (Automated)                                                | 🟢  |     |     |
+| 1.5.5     | Ensure kernel.dmesg_restrict is configured (Automated)                                           | 🟢  |     |     |
+| 1.5.6     | Ensure prelink is not installed (Automated)                                                      | 🟢  |     |     |
+| 1.5.7     | Ensure Automatic Error Reporting is configured (Automated)                                       | 🟢  |     |     |
+| 1.5.8     | Ensure kernel.kptr_restrict is configured (Automated)                                            | 🟢  |     |     |
+| 1.5.9     | Ensure kernel.randomize_va_space is configured (Automated)                                       | 🟢  |     |     |
+| 1.5.10    | Ensure core file size is configured (Automated)                                                  | 🟢  |     |     |
+| 1.5.11    | Ensure systemd-coredump ProcessSizeMax is configured (Automated)                                 | 🟢  |     |     |
+| 1.5.12    | Ensure systemd-coredump Storage is configured (Automated)                                        | 🟢  |     |     |
 | 1.6       | **Configure Command Line Warning Banners**                                                       | 🟢  |     |     |
-| 1.6.1     | Ensure message of the day is configured properly (Automated)                                     | 🟢  |     |     |
-| 1.6.2     | Ensure local login warning banner is configured properly (Automated)                             | 🟢  |     |     |
-| 1.6.3     | Ensure remote login warning banner is configured properly (Automated)                            | 🟢  |     |     |
-| 1.6.4     | Ensure access to /etc/motd is configured (Automated)                                             | 🟢  |     |     |
-| 1.6.5     | Ensure access to /etc/issue is configured (Automated)                                            | 🟢  |     |     |
-| 1.6.6     | Ensure access to /etc/issue.net is configured (Automated)                                        | 🟢  |     |     |
+| 1.6.1     | Ensure /etc/motd is configured (Automated)                                                       | 🟢  |     |     |
+| 1.6.2     | Ensure /etc/issue is configured (Automated)                                                      | 🟢  |     |     |
+| 1.6.3     | Ensure /etc/issue.net is configured (Automated)                                                  | 🟢  |     |     |
+| 1.6.4     | Ensure pam_motd is configured (Automated)                                                        |     | 🟡  |     |
+| 1.6.5     | Ensure sshd warning Banner is configured (Automated)                                             | 🟢  |     |     |
+| 1.6.6     | Ensure access to /etc/motd is configured (Automated)                                             | 🟢  |     |     |
+| 1.6.7     | Ensure access to /etc/issue is configured (Automated)                                            | 🟢  |     |     |
+| 1.6.8     | Ensure access to /etc/issue.net is configured (Automated)                                        | 🟢  |     |     |
+| 1.6.9     | Ensure access to pam_motd file is configured (Automated)                                         | 🟢  |     |     |
+| 1.6.10    | Ensure access to sshd warning banner is configured (Automated)                                   | 🟢  |     |     |
 | 1.7       | **Configure GNOME Display Manager**                                                              | 🟢  |     |     |
-| 1.7.1     | Ensure GDM is removed (Automated)                                                                | 🟢  |     |     |
-| 1.7.2     | Ensure GDM login banner is configured (Automated)                                                | 🟢  |     |     |
-| 1.7.3     | Ensure GDM disable-user-list option is enabled (Automated)                                       | 🟢  |     |     |
-| 1.7.4     | Ensure GDM screen locks when the user is idle (Automated)                                        | 🟢  |     |     |
-| 1.7.5     | Ensure GDM screen locks cannot be overridden (Automated)                                         | 🟢  |     |     |
-| 1.7.6     | Ensure GDM automatic mounting of removable media is disabled (Automated)                         | 🟢  |     |     |
-| 1.7.7     | Ensure GDM disabling automatic mounting of removable media is not overridden (Automated)         | 🟢  |     |     |
-| 1.7.8     | Ensure GDM autorun-never is enabled (Automated)                                                  | 🟢  |     |     |
-| 1.7.9     | Ensure GDM autorun-never is not overridden (Automated)                                           | 🟢  |     |     |
-| 1.7.10    | Ensure XDMCP is not enabled (Automated)                                                          | 🟢  |     |     |
+| 1.7.1     | Ensure GDM login banner is configured (Automated)                                                | 🟢  |     |     |
+| 1.7.2     | Ensure GDM disable-user-list is configured (Automated)                                           | 🟢  |     |     |
+| 1.7.3     | Ensure GDM screen lock is configured (Automated)                                                 | 🟢  |     |     |
+| 1.7.4     | Ensure GDM automount is configured (Automated)                                                   | 🟢  |     |     |
+| 1.7.5     | Ensure GDM autorun-never is configured (Automated)                                               | 🟢  |     |     |
+| 1.7.6     | Ensure XDMCP is not enabled (Automated)                                                          | 🟢  |     |     |
+| 1.7.7     | Ensure Xwayland is configured (Automated)                                                        | 🟢  |     |     |
 | 2         | **Services**                                                                                     | 🟢  |     |     |
 | 2.1       | **Configure Server Services**                                                                    | 🟢  |     |     |
 | 2.1.1     | Ensure autofs services are not in use (Automated)                                                | 🟢  |     |     |
-| 2.1.2     | Ensure avahi daemon services are not in use (Automated)                                          | 🟢  |     |     |
-| 2.1.3     | Ensure dhcp server services are not in use (Automated)                                           | 🟢  |     |     |
-| 2.1.4     | Ensure dns server services are not in use (Automated)                                            | 🟢  |     |     |
-| 2.1.5     | Ensure dnsmasq services are not in use (Automated)                                               | 🟢  |     |     |
-| 2.1.6     | Ensure ftp server services are not in use (Automated)                                            | 🟢  |     |     |
-| 2.1.7     | Ensure ldap server services are not in use (Automated)                                           | 🟢  |     |     |
-| 2.1.8     | Ensure message access server services are not in use (Automated)                                 | 🟢  |     |     |
-| 2.1.9     | Ensure network file system services are not in use (Automated)                                   | 🟢  |     |     |
-| 2.1.10    | Ensure nis server services are not in use (Automated)                                            | 🟢  |     |     |
-| 2.1.11    | Ensure print server services are not in use (Automated)                                          | 🟢  |     |     |
-| 2.1.12    | Ensure rpcbind services are not in use (Automated)                                               | 🟢  |     |     |
-| 2.1.13    | Ensure rsync services are not in use (Automated)                                                 | 🟢  |     |     |
-| 2.1.14    | Ensure samba file server services are not in use (Automated)                                     | 🟢  |     |     |
-| 2.1.15    | Ensure snmp services are not in use (Automated)                                                  | 🟢  |     |     |
-| 2.1.16    | Ensure tftp server services are not in use (Automated)                                           | 🟢  |     |     |
-| 2.1.17    | Ensure web proxy server services are not in use (Automated)                                      | 🟢  |     |     |
-| 2.1.18    | Ensure web server services are not in use (Automated)                                            | 🟢  |     |     |
-| 2.1.19    | Ensure xinetd services are not in use (Automated)                                                | 🟢  |     |     |
-| 2.1.20    | Ensure X window server services are not in use (Automated)                                       | 🟢  |     |     |
-| 2.1.21    | Ensure mail transfer agent is configured for local-only mode (Automated)                         | 🟢  |     |     |
-| 2.1.22    | Ensure only approved services are listening on a network interface (Manual)                      |     | 🟡  |     |
+| 2.1.2     | Ensure mail transfer agents are configured for local-only mode (Automated)                       | 🟢  |     |     |
+| 2.1.3     | Ensure avahi daemon services are not in use (Automated)                                          | 🟢  |     |     |
+| 2.1.4     | Ensure only approved services are listening on a network interface (Manual)                      |     | 🟡  |     |
+| 2.1.5     | Ensure dhcp server services are not in use (Automated)                                           | 🟢  |     |     |
+| 2.1.6     | Ensure web server services are not in use (Automated)                                            | 🟢  |     |     |
+| 2.1.7     | Ensure dns server services are not in use (Automated)                                            | 🟢  |     |     |
+| 2.1.8     | Ensure ftp server services are not in use (Automated)                                            | 🟢  |     |     |
+| 2.1.9     | Ensure dnsmasq services are not in use (Automated)                                               | 🟢  |     |     |
+| 2.1.10    | Ensure ldap server services are not in use (Automated)                                           | 🟢  |     |     |
+| 2.1.11    | Ensure message access server services are not in use (Automated)                                 | 🟢  |     |     |
+| 2.1.12    | Ensure network file system services are not in use (Automated)                                   | 🟢  |     |     |
+| 2.1.13    | Ensure nis server services are not in use (Automated)                                            | 🟢  |     |     |
+| 2.1.14    | Ensure print server services are not in use (Automated)                                          | 🟢  |     |     |
+| 2.1.15    | Ensure rpcbind services are not in use (Automated)                                               | 🟢  |     |     |
+| 2.1.16    | Ensure rsync services are not in use (Automated)                                                 | 🟢  |     |     |
+| 2.1.17    | Ensure samba file server services are not in use (Automated)                                     | 🟢  |     |     |
+| 2.1.18    | Ensure snmp services are not in use (Automated)                                                  | 🟢  |     |     |
+| 2.1.19    | Ensure telnet server services are not in use (Automated)                                         | 🟢  |     |     |
+| 2.1.20    | Ensure tftp server services are not in use (Automated)                                           | 🟢  |     |     |
+| 2.1.21    | Ensure web proxy server services are not in use (Automated)                                      | 🟢  |     |     |
+| 2.1.22    | Ensure xinetd services are not in use (Automated)                                                | 🟢  |     |     |
+| 2.1.23    | Ensure X window server services are not in use (Automated)                                       | 🟢  |     |     |
 | 2.2       | **Configure Client Services**                                                                    | 🟢  |     |     |
-| 2.2.1     | Ensure nis Client is not installed (Automated)                                                   | 🟢  |     |     |
+| 2.2.1     | Ensure nis client is not installed (Automated)                                                   | 🟢  |     |     |
 | 2.2.2     | Ensure rsh client is not installed (Automated)                                                   | 🟢  |     |     |
 | 2.2.3     | Ensure talk client is not installed (Automated)                                                  | 🟢  |     |     |
 | 2.2.4     | Ensure telnet client is not installed (Automated)                                                | 🟢  |     |     |
@@ -546,85 +581,75 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 2.3.2.1   | Ensure systemd-timesyncd configured with authorized timeserver (Automated)                       | 🟢  |     |     |
 | 2.3.2.2   | Ensure systemd-timesyncd is enabled and running (Automated)                                      | 🟢  |     |     |
 | 2.3.3     | **Configure chrony**                                                                             | 🟢  |     |     |
-| 2.3.3.1   | Ensure chrony is configured with authorized timeserver (Automated)                               | 🟢  |     |     |
+| 2.3.3.1   | Ensure chrony is configured (Automated)                                                          | 🟢  |     |     |
 | 2.3.3.2   | Ensure chrony is running as user \_chrony (Automated)                                            | 🟢  |     |     |
 | 2.3.3.3   | Ensure chrony is enabled and running (Automated)                                                 | 🟢  |     |     |
 | 2.4       | **Job Schedulers**                                                                               | 🟢  |     |     |
 | 2.4.1     | **Configure cron**                                                                               | 🟢  |     |     |
 | 2.4.1.1   | Ensure cron daemon is enabled and active (Automated)                                             | 🟢  |     |     |
-| 2.4.1.2   | Ensure permissions on /etc/crontab are configured (Automated)                                    | 🟢  |     |     |
-| 2.4.1.3   | Ensure permissions on /etc/cron.hourly are configured (Automated)                                | 🟢  |     |     |
-| 2.4.1.4   | Ensure permissions on /etc/cron.daily are configured (Automated)                                 | 🟢  |     |     |
-| 2.4.1.5   | Ensure permissions on /etc/cron.weekly are configured (Automated)                                | 🟢  |     |     |
-| 2.4.1.6   | Ensure permissions on /etc/cron.monthly are configured (Automated)                               | 🟢  |     |     |
-| 2.4.1.7   | Ensure permissions on /etc/cron.d are configured (Automated)                                     | 🟢  |     |     |
-| 2.4.1.8   | Ensure crontab is restricted to authorized users (Automated)                                     | 🟢  |     |     |
+| 2.4.1.2   | Ensure access to /etc/crontab is configured (Automated)                                          | 🟢  |     |     |
+| 2.4.1.3   | Ensure access to /etc/cron.hourly is configured (Automated)                                      | 🟢  |     |     |
+| 2.4.1.4   | Ensure access to /etc/cron.daily is configured (Automated)                                       | 🟢  |     |     |
+| 2.4.1.5   | Ensure access to /etc/cron.weekly is configured (Automated)                                      | 🟢  |     |     |
+| 2.4.1.6   | Ensure access to /etc/cron.monthly is configured (Automated)                                     | 🟢  |     |     |
+| 2.4.1.7   | Ensure access to /etc/cron.yearly is configured (Automated)                                      | 🟢  |     |     |
+| 2.4.1.8   | Ensure access to /etc/cron.d is configured (Automated)                                           | 🟢  |     |     |
+| 2.4.1.9   | Ensure access to crontab is configured (Automated)                                               | 🟢  |     |     |
 | 2.4.2     | **Configure at**                                                                                 | 🟢  |     |     |
-| 2.4.2.1   | Ensure at is restricted to authorized users (Automated)                                          | 🟢  |     |     |
+| 2.4.2.1   | Ensure access to at is configured (Automated)                                                    | 🟢  |     |     |
 | 3         | **Network**                                                                                      | 🟢  |     |     |
 | 3.1       | **Configure Network Devices**                                                                    | 🟢  |     |     |
 | 3.1.1     | Ensure IPv6 status is identified (Manual)                                                        | 🟢  |     |     |
-| 3.1.2     | Ensure wireless interfaces are disabled (Automated)                                              | 🟢  |     |     |
+| 3.1.2     | Ensure wireless interfaces are not available (Automated)                                         | 🟢  |     |     |
 | 3.1.3     | Ensure bluetooth services are not in use (Automated)                                             | 🟢  |     |     |
 | 3.2       | **Configure Network Kernel Modules**                                                             | 🟢  |     |     |
-| 3.2.1     | Ensure dccp kernel module is not available (Automated)                                           | 🟢  |     |     |
-| 3.2.2     | Ensure tipc kernel module is not available (Automated)                                           | 🟢  |     |     |
-| 3.2.3     | Ensure rds kernel module is not available (Automated)                                            | 🟢  |     |     |
-| 3.2.4     | Ensure sctp kernel module is not available (Automated)                                           | 🟢  |     |     |
+| 3.2.1     | Ensure atm kernel module is not available (Automated)                                            | 🟢  |     |     |
+| 3.2.2     | Ensure can kernel module is not available (Automated)                                            | 🟢  |     |     |
+| 3.2.3     | Ensure dccp kernel module is not available (Automated)                                           | 🟢  |     |     |
+| 3.2.4     | Ensure rds kernel module is not available (Automated)                                            | 🟢  |     |     |
+| 3.2.5     | Ensure sctp kernel module is not available (Automated)                                           | 🟢  |     |     |
+| 3.2.6     | Ensure tipc kernel module is not available (Automated)                                           | 🟢  |     |     |
 | 3.3       | **Configure Network Kernel Parameters**                                                          | 🟢  |     |     |
-| 3.3.1     | Ensure ip forwarding is disabled (Automated)                                                     | 🟢  |     |     |
-| 3.3.2     | Ensure packet redirect sending is disabled (Automated)                                           | 🟢  |     |     |
-| 3.3.3     | Ensure bogus icmp responses are ignored (Automated)                                              | 🟢  |     |     |
-| 3.3.4     | Ensure broadcast icmp requests are ignored (Automated)                                           | 🟢  |     |     |
-| 3.3.5     | Ensure icmp redirects are not accepted (Automated)                                               | 🟢  |     |     |
-| 3.3.6     | Ensure secure icmp redirects are not accepted (Automated)                                        | 🟢  |     |     |
-| 3.3.7     | Ensure reverse path filtering is enabled (Automated)                                             | 🟢  |     |     |
-| 3.3.8     | Ensure source routed packets are not accepted (Automated)                                        | 🟢  |     |     |
-| 3.3.9     | Ensure suspicious packets are logged (Automated)                                                 | 🟢  |     |     |
-| 3.3.10    | Ensure tcp syn cookies is enabled (Automated)                                                    | 🟢  |     |     |
-| 3.3.11    | Ensure ipv6 router advertisements are not accepted (Automated)                                   | 🟢  |     |     |
+| 3.3.1     | **Configure IPv4 parameters**                                                                    | 🟢  |     |     |
+| 3.3.1.1   | Ensure net.ipv4.ip_forward is configured (Automated)                                             | 🟢  |     |     |
+| 3.3.1.2   | Ensure net.ipv4.conf.all.forwarding is configured (Automated)                                    | 🟢  |     |     |
+| 3.3.1.3   | Ensure net.ipv4.conf.default.forwarding is configured (Automated)                                | 🟢  |     |     |
+| 3.3.1.4   | Ensure net.ipv4.conf.all.send_redirects is configured (Automated)                                | 🟢  |     |     |
+| 3.3.1.5   | Ensure net.ipv4.conf.default.send_redirects is configured (Automated)                            | 🟢  |     |     |
+| 3.3.1.6   | Ensure net.ipv4.icmp_ignore_bogus_error_responses is configured (Automated)                      | 🟢  |     |     |
+| 3.3.1.7   | Ensure net.ipv4.icmp_echo_ignore_broadcasts is configured (Automated)                            | 🟢  |     |     |
+| 3.3.1.8   | Ensure net.ipv4.conf.all.accept_redirects is configured (Automated)                              | 🟢  |     |     |
+| 3.3.1.9   | Ensure net.ipv4.conf.default.accept_redirects is configured (Automated)                          | 🟢  |     |     |
+| 3.3.1.10  | Ensure net.ipv4.conf.all.secure_redirects is configured (Automated)                              | 🟢  |     |     |
+| 3.3.1.11  | Ensure net.ipv4.conf.default.secure_redirects is configured (Automated)                          | 🟢  |     |     |
+| 3.3.1.12  | Ensure net.ipv4.conf.all.rp_filter is configured (Automated)                                     | 🟢  |     |     |
+| 3.3.1.13  | Ensure net.ipv4.conf.default.rp_filter is configured (Automated)                                 | 🟢  |     |     |
+| 3.3.1.14  | Ensure net.ipv4.conf.all.accept_source_route is configured (Automated)                           | 🟢  |     |     |
+| 3.3.1.15  | Ensure net.ipv4.conf.default.accept_source_route is configured (Automated)                       | 🟢  |     |     |
+| 3.3.1.16  | Ensure net.ipv4.conf.all.log_martians is configured (Automated)                                  | 🟢  |     |     |
+| 3.3.1.17  | Ensure net.ipv4.conf.default.log_martians is configured (Automated)                              | 🟢  |     |     |
+| 3.3.1.18  | Ensure net.ipv4.tcp_syncookies is configured (Automated)                                         | 🟢  |     |     |
+| 3.3.2     | **Configure IPv6 parameters**                                                                    | 🟢  |     |     |
+| 3.3.2.1   | Ensure net.ipv6.conf.all.forwarding is configured (Automated)                                    | 🟢  |     |     |
+| 3.3.2.2   | Ensure net.ipv6.conf.default.forwarding is configured (Automated)                                | 🟢  |     |     |
+| 3.3.2.3   | Ensure net.ipv6.conf.all.accept_redirects is configured (Automated)                              | 🟢  |     |     |
+| 3.3.2.4   | Ensure net.ipv6.conf.default.accept_redirects is configured (Automated)                          | 🟢  |     |     |
+| 3.3.2.5   | Ensure net.ipv6.conf.all.accept_source_route is configured (Automated)                           | 🟢  |     |     |
+| 3.3.2.6   | Ensure net.ipv6.conf.default.accept_source_route is configured (Automated)                       | 🟢  |     |     |
+| 3.3.2.7   | Ensure net.ipv6.conf.all.accept_ra is configured (Automated)                                     | 🟢  |     |     |
+| 3.3.2.8   | Ensure net.ipv6.conf.default.accept_ra is configured (Automated)                                 | 🟢  |     |     |
 | 4         | **Host Based Firewall**                                                                          | 🟢  |     |     |
-| 4.1       | **Configure a single firewall utility**                                                          | 🟢  |     |     |
-| 4.1.1     | Ensure a single firewall configuration utility is in use (Automated)                             |     | 🟡  |     |
-| 4.2       | **Configure UncomplicatedFirewall**                                                              | 🟢  |     |     |
-| 4.2.1     | Ensure ufw is installed (Automated)                                                              | 🟢  |     |     |
-| 4.2.2     | Ensure iptables-persistent is not installed with ufw (Automated)                                 | 🟢  |     |     |
-| 4.2.3     | Ensure ufw service is enabled (Automated)                                                        | 🟢  |     |     |
-| 4.2.4     | Ensure ufw loopback traffic is configured (Automated)                                            | 🟢  |     |     |
-| 4.2.5     | Ensure ufw outbound connections are configured (Manual)                                          | 🟢  |     |     |
-| 4.2.6     | Ensure ufw firewall rules exist for all open ports (Automated)                                   | 🟢  |     |     |
-| 4.2.7     | Ensure ufw default deny firewall policy (Automated)                                              | 🟢  |     |     |
-| 4.3       | **Configure nftables**                                                                           | 🟢  |     |     |
-| 4.3.1     | Ensure nftables is installed (Automated)                                                         | 🟢  |     |     |
-| 4.3.2     | Ensure ufw is uninstalled or disabled with nftables (Automated)                                  | 🟢  |     |     |
-| 4.3.3     | Ensure iptables are flushed with nftables (Manual)                                               | 🟢  |     |     |
-| 4.3.4     | Ensure a nftables table exists (Automated)                                                       | 🟢  |     |     |
-| 4.3.5     | Ensure nftables base chains exist (Automated)                                                    | 🟢  |     |     |
-| 4.3.6     | Ensure nftables loopback traffic is configured (Automated)                                       | 🟢  |     |     |
-| 4.3.7     | Ensure nftables outbound and established connections are configured (Manual)                     | 🟢  |     |     |
-| 4.3.8     | Ensure nftables default deny firewall policy (Automated)                                         | 🟢  |     |     |
-| 4.3.9     | Ensure nftables service is enabled (Automated)                                                   | 🟢  |     |     |
-| 4.3.10    | Ensure nftables rules are permanent (Automated)                                                  | 🟢  |     |     |
-| 4.4       | **Configure iptables**                                                                           | 🟢  |     |     |
-| 4.4.1     | **Configure iptables software**                                                                  | 🟢  |     |     |
-| 4.4.1.1   | Ensure iptables packages are installed (Automated)                                               | 🟢  |     |     |
-| 4.4.1.2   | Ensure nftables is not in use with iptables (Automated)                                          | 🟢  |     |     |
-| 4.4.1.3   | Ensure ufw is not in use with iptables (Automated)                                               | 🟢  |     |     |
-| 4.4.2     | **Configure IPv4 iptables**                                                                      | 🟢  |     |     |
-| 4.4.2.1   | Ensure iptables default deny firewall policy (Automated)                                         | 🟢  |     |     |
-| 4.4.2.2   | Ensure iptables loopback traffic is configured (Automated)                                       | 🟢  |     |     |
-| 4.4.2.3   | Ensure iptables outbound and established connections are configured (Manual)                     | 🟢  |     |     |
-| 4.4.2.4   | Ensure iptables firewall rules exist for all open ports (Automated)                              | 🟢  |     |     |
-| 4.4.3     | **Configure IPv6 ip6tables**                                                                     | 🟢  |     |     |
-| 4.4.3.1   | Ensure ip6tables default deny firewall policy (Automated)                                        | 🟢  |     |     |
-| 4.4.3.2   | Ensure ip6tables loopback traffic is configured (Automated)                                      | 🟢  |     |     |
-| 4.4.3.3   | Ensure ip6tables outbound and established connections are configured (Manual)                    | 🟢  |     |     |
-| 4.4.3.4   | Ensure ip6tables firewall rules exist for all open ports (Automated)                             | 🟢  |     |     |
+| 4.1       | **Configure Uncomplicated Firewall**                                                             | 🟢  |     |     |
+| 4.1.1     | Ensure ufw is installed (Automated)                                                              | 🟢  |     |     |
+| 4.1.2     | Ensure ufw service is configured (Automated)                                                     | 🟢  |     |     |
+| 4.1.3     | Ensure ufw incoming default is configured (Automated)                                            | 🟢  |     |     |
+| 4.1.4     | Ensure ufw outgoing default is configured (Automated)                                            | 🟢  |     |     |
+| 4.1.5     | Ensure ufw routed default is configured (Automated)                                              | 🟢  |     |     |
 | 5         | **Access Control**                                                                               |     | 🟡  |     |
 | 5.1       | **Configure SSH Server**                                                                         | 🟢  |     |     |
-| 5.1.1     | Ensure permissions on /etc/ssh/sshd_config are configured (Automated)                            | 🟢  |     |     |
-| 5.1.2     | Ensure permissions on SSH private host key files are configured (Automated)                      | 🟢  |     |     |
-| 5.1.3     | Ensure permissions on SSH public host key files are configured (Automated)                       | 🟢  |     |     |
+| 5.1.1     | Ensure access to /etc/ssh/sshd_config is configured (Automated)                                  | 🟢  |     |     |
+| 5.1.2     | Ensure access to SSH private host key files is configured (Automated)                            | 🟢  |     |     |
+| 5.1.3     | Ensure access to SSH public host key files is configured (Automated)                             | 🟢  |     |     |
 | 5.1.4     | Ensure sshd access is configured (Automated)                                                     | 🟢  |     |     |
 | 5.1.5     | Ensure sshd Banner is configured (Automated)                                                     | 🟢  |     |     |
 | 5.1.6     | Ensure sshd Ciphers are configured (Automated)                                                   | 🟢  |     |     |
@@ -638,25 +663,28 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 5.1.14    | Ensure sshd LogLevel is configured (Automated)                                                   | 🟢  |     |     |
 | 5.1.15    | Ensure sshd MACs are configured (Automated)                                                      | 🟢  |     |     |
 | 5.1.16    | Ensure sshd MaxAuthTries is configured (Automated)                                               | 🟢  |     |     |
-| 5.1.17    | Ensure sshd MaxSessions is configured (Automated)                                                | 🟢  |     |     |
-| 5.1.18    | Ensure sshd MaxStartups is configured (Automated)                                                | 🟢  |     |     |
+| 5.1.17    | Ensure sshd MaxStartups is configured (Automated)                                                | 🟢  |     |     |
+| 5.1.18    | Ensure sshd MaxSessions is configured (Automated)                                                | 🟢  |     |     |
 | 5.1.19    | Ensure sshd PermitEmptyPasswords is disabled (Automated)                                         | 🟢  |     |     |
 | 5.1.20    | Ensure sshd PermitRootLogin is disabled (Automated)                                              | 🟢  |     |     |
 | 5.1.21    | Ensure sshd PermitUserEnvironment is disabled (Automated)                                        | 🟢  |     |     |
 | 5.1.22    | Ensure sshd UsePAM is enabled (Automated)                                                        | 🟢  |     |     |
+| 5.1.23    | Ensure sshd post-quantum cryptography key exchange algorithms are configured (Automated)         | 🟢  |     |     |
+| 5.1.24    | Ensure sshd ListenAddress is configured (Automated)                                              | 🟢  |     |     |
 | 5.2       | **Configure privilege escalation**                                                               | 🟢  |     |     |
 | 5.2.1     | Ensure sudo is installed (Automated)                                                             | 🟢  |     |     |
 | 5.2.2     | Ensure sudo commands use pty (Automated)                                                         | 🟢  |     |     |
 | 5.2.3     | Ensure sudo log file exists (Automated)                                                          | 🟢  |     |     |
-| 5.2.4     | Ensure users must provide password for privilege escalation (Automated)                          | 🟢  |     |     |
+| 5.2.4     | Ensure users must provide password for escalation (Automated)                                    | 🟢  |     |     |
 | 5.2.5     | Ensure re-authentication for privilege escalation is not disabled globally (Automated)           | 🟢  |     |     |
-| 5.2.6     | Ensure sudo authentication timeout is configured correctly (Automated)                           | 🟢  |     |     |
+| 5.2.6     | Ensure sudo timestamp_timeout is configured (Automated)                                          | 🟢  |     |     |
 | 5.2.7     | Ensure access to the su command is restricted (Automated)                                        | 🟢  |     |     |
 | 5.3       | **Pluggable Authentication Modules**                                                             | 🟢  |     |     |
 | 5.3.1     | **Configure PAM software packages**                                                              | 🟢  |     |     |
 | 5.3.1.1   | Ensure latest version of pam is installed (Automated)                                            | 🟢  |     |     |
-| 5.3.1.2   | Ensure libpam-modules is installed (Automated)                                                   | 🟢  |     |     |
-| 5.3.1.3   | Ensure libpam-pwquality is installed (Automated)                                                 | 🟢  |     |     |
+| 5.3.1.2   | Ensure latest version of libpam-modules is installed (Automated)                                 | 🟢  |     |     |
+| 5.3.1.3   | Ensure latest version of libpam-pwquality is installed (Automated)                               | 🟢  |     |     |
+| 5.3.1.4   | Ensure latest version of cracklib-runtime is installed (Automated)                               | 🟢  |     |     |
 | 5.3.2     | **Configure pam-auth-update profiles**                                                           | 🟢  |     |     |
 | 5.3.2.1   | Ensure pam_unix module is enabled (Automated)                                                    | 🟢  |     |     |
 | 5.3.2.2   | Ensure pam_faillock module is enabled (Automated)                                                | 🟢  |     |     |
@@ -669,7 +697,7 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 5.3.3.1.3 | Ensure password failed attempts lockout includes root account (Automated)                        | 🟢  |     |     |
 | 5.3.3.2   | **Configure pam_pwquality module**                                                               | 🟢  |     |     |
 | 5.3.3.2.1 | Ensure password number of changed characters is configured (Automated)                           | 🟢  |     |     |
-| 5.3.3.2.2 | Ensure minimum password length is configured (Automated)                                         | 🟢  |     |     |
+| 5.3.3.2.2 | Ensure password length is configured (Automated)                                                 | 🟢  |     |     |
 | 5.3.3.2.3 | Ensure password complexity is configured (Manual)                                                | 🟢  |     |     |
 | 5.3.3.2.4 | Ensure password same consecutive characters is configured (Automated)                            | 🟢  |     |     |
 | 5.3.3.2.5 | Ensure password maximum sequential characters is configured (Automated)                          | 🟢  |     |     |
@@ -708,37 +736,34 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 5.4.3.3   | Ensure default user umask is configured (Automated)                                              | 🟢  |     |     |
 | 6         | **Logging and Auditing**                                                                         | 🟢  |     |     |
 | 6.1       | **System Logging**                                                                               | 🟢  |     |     |
-| 6.1.1     | **Configure systemd-journald service**                                                           | 🟢  |     |     |
-| 6.1.1.1   | Ensure journald service is enabled and active (Automated)                                        | 🟢  |     |     |
-| 6.1.1.2   | Ensure journald log file access is configured (Manual)                                           | 🟢  |     |     |
-| 6.1.1.3   | Ensure journald log file rotation is configured (Manual)                                         | 🟢  |     |     |
-| 6.1.1.4   | Ensure only one logging system is in use (Automated)                                             | 🟢  |     |     |
-| 6.1.2     | **Configure journald**                                                                           | 🟢  |     |     |
-| 6.1.2.1   | **Configure systemd-journal-remote**                                                             | 🟢  |     |     |
-| 6.1.2.1.1 | Ensure systemd-journal-remote is installed (Automated)                                           | 🟢  |     |     |
-| 6.1.2.1.2 | Ensure systemd-journal-upload authentication is configured (Manual)                              | 🟢  |     |     |
-| 6.1.2.1.3 | Ensure systemd-journal-upload is enabled and active (Automated)                                  | 🟢  |     |     |
-| 6.1.2.1.4 | Ensure systemd-journal-remote service is not in use (Automated)                                  | 🟢  |     |     |
-| 6.1.2.2   | Ensure journald ForwardToSyslog is disabled (Automated)                                          | 🟢  |     |     |
-| 6.1.2.3   | Ensure journald Compress is configured (Automated)                                               | 🟢  |     |     |
-| 6.1.2.4   | Ensure journald Storage is configured (Automated)                                                | 🟢  |     |     |
-| 6.1.3     | **Configure rsyslog**                                                                            | 🟢  |     |     |
-| 6.1.3.1   | Ensure rsyslog is installed (Automated)                                                          | 🟢  |     |     |
-| 6.1.3.2   | Ensure rsyslog service is enabled and active (Automated)                                         | 🟢  |     |     |
-| 6.1.3.3   | Ensure journald is configured to send logs to rsyslog (Automated)                                | 🟢  |     |     |
-| 6.1.3.4   | Ensure rsyslog log file creation mode is configured (Automated)                                  | 🟢  |     |     |
-| 6.1.3.5   | Ensure rsyslog logging is configured (Manual)                                                    | 🟢  |     |     |
-| 6.1.3.6   | Ensure rsyslog is configured to send logs to a remote log host (Manual)                          | 🟢  |     |     |
-| 6.1.3.7   | Ensure rsyslog is not configured to receive logs from a remote client (Automated)                | 🟢  |     |     |
-| 6.1.3.8   | Ensure logrotate is configured (Manual)                                                          | 🟢  |     |     |
-| 6.1.4     | **Configure Logfiles**                                                                           | 🟢  |     |     |
-| 6.1.4.1   | Ensure access to all logfiles has been configured (Automated)                                    | 🟢  |     |     |
+| 6.1.1     | **Configure journald**                                                                           | 🟢  |     |     |
+| 6.1.1.1   | **Configure journald**                                                                           | 🟢  |     |     |
+| 6.1.1.1.1 | Ensure journald service is active (Automated)                                                    | 🟢  |     |     |
+| 6.1.1.1.2 | Ensure systemd-journal-remote service is not in use (Automated)                                  | 🟢  |     |     |
+| 6.1.1.1.3 | Ensure journald is configured to send logs to rsyslog (Automated)                                | 🟢  |     |     |
+| 6.1.1.1.4 | Ensure journald log file access is configured (Manual)                                           | 🟢  |     |     |
+| 6.1.1.1.5 | Ensure journald log file rotation is configured (Manual)                                         | 🟢  |     |     |
+| 6.1.1.1.6 | Ensure journald Storage is configured (Automated)                                                | 🟢  |     |     |
+| 6.1.1.1.7 | Ensure journald Compress is configured (Automated)                                               | 🟢  |     |     |
+| 6.1.2     | **Configure rsyslog**                                                                            | 🟢  |     |     |
+| 6.1.2.1   | Ensure rsyslog is installed (Automated)                                                          | 🟢  |     |     |
+| 6.1.2.2   | Ensure rsyslog service is enabled and active (Automated)                                         | 🟢  |     |     |
+| 6.1.2.3   | Ensure rsyslog log file creation mode is configured (Automated)                                  | 🟢  |     |     |
+| 6.1.2.4   | Ensure rsyslog logging is configured (Manual)                                                    | 🟢  |     |     |
+| 6.1.2.5   | Ensure rsyslog is configured to send logs to a remote log host (Manual)                          | 🟢  |     |     |
+| 6.1.2.6   | Ensure rsyslog is not configured to receive logs from a remote client (Automated)                | 🟢  |     |     |
+| 6.1.2.7   | Ensure logrotate is configured (Manual)                                                          | 🟢  |     |     |
+| 6.1.2.8   | Ensure rsyslog-gnutls is installed (Automated)                                                   | 🟢  |     |     |
+| 6.1.2.9   | Ensure rsyslog forwarding uses gtls (Automated)                                                  | 🟢  |     |     |
+| 6.1.2.10  | Ensure rsyslog CA certificates are configured (Manual)                                           |     | 🟡  |     |
+| 6.1.3     | **Configure Logfiles**                                                                           | 🟢  |     |     |
+| 6.1.3.1   | Ensure access to all logfiles has been configured (Automated)                                    | 🟢  |     |     |
 | 6.2       | **System Auditing**                                                                              | 🟢  |     |     |
 | 6.2.1     | **Configure auditd Service**                                                                     | 🟢  |     |     |
 | 6.2.1.1   | Ensure auditd packages are installed (Automated)                                                 | 🟢  |     |     |
 | 6.2.1.2   | Ensure auditd service is enabled and active (Automated)                                          | 🟢  |     |     |
 | 6.2.1.3   | Ensure auditing for processes that start prior to auditd is enabled (Automated)                  | 🟢  |     |     |
-| 6.2.1.4   | Ensure audit_backlog_limit is sufficient (Automated)                                             | 🟢  |     |     |
+| 6.2.1.4   | Ensure audit_backlog_limit is configured (Automated)                                             | 🟢  |     |     |
 | 6.2.2     | **Configure Data Retention**                                                                     | 🟢  |     |     |
 | 6.2.2.1   | Ensure audit log storage size is configured (Automated)                                          | 🟢  |     |     |
 | 6.2.2.2   | Ensure audit logs are not automatically deleted (Automated)                                      | 🟢  |     |     |
@@ -749,28 +774,37 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 6.2.3.2   | Ensure actions as another user are always logged (Automated)                                     | 🟢  |     |     |
 | 6.2.3.3   | Ensure events that modify the sudo log file are collected (Automated)                            | 🟢  |     |     |
 | 6.2.3.4   | Ensure events that modify date and time information are collected (Automated)                    | 🟢  |     |     |
-| 6.2.3.5   | Ensure events that modify the system's network environment are collected (Automated)             | 🟢  |     |     |
-| 6.2.3.6   | Ensure use of privileged commands are collected (Automated)                                      | 🟢  |     |     |
-| 6.2.3.7   | Ensure unsuccessful file access attempts are collected (Automated)                               | 🟢  |     |     |
-| 6.2.3.8   | Ensure events that modify user/group information are collected (Automated)                       | 🟢  |     |     |
-| 6.2.3.9   | Ensure discretionary access control permission modification events are collected (Automated)     | 🟢  |     |     |
-| 6.2.3.10  | Ensure successful file system mounts are collected (Automated)                                   | 🟢  |     |     |
-| 6.2.3.11  | Ensure session initiation information is collected (Automated)                                   | 🟢  |     |     |
-| 6.2.3.12  | Ensure login and logout events are collected (Automated)                                         | 🟢  |     |     |
-| 6.2.3.13  | Ensure file deletion events by users are collected (Automated)                                   | 🟢  |     |     |
-| 6.2.3.14  | Ensure events that modify the system's Mandatory Access Controls are collected (Automated)       | 🟢  |     |     |
-| 6.2.3.15  | Ensure successful and unsuccessful attempts to use the chcon command are collected (Automated)   | 🟢  |     |     |
-| 6.2.3.16  | Ensure successful and unsuccessful attempts to use the setfacl command are collected (Automated) | 🟢  |     |     |
-| 6.2.3.17  | Ensure successful and unsuccessful attempts to use the chacl command are collected (Automated)   | 🟢  |     |     |
-| 6.2.3.18  | Ensure successful and unsuccessful attempts to use the usermod command are collected (Automated) | 🟢  |     |     |
-| 6.2.3.19  | Ensure kernel module loading unloading and modification is collected (Automated)                 | 🟢  |     |     |
-| 6.2.3.20  | Ensure the audit configuration is immutable (Automated)                                          | 🟢  |     |     |
-| 6.2.3.21  | Ensure the running and on disk configuration is the same (Manual)                                |     | 🟡  |     |
+| 6.2.3.5   | Ensure events that modify sethostname and setdomainname are collected (Automated)                | 🟢  |     |     |
+| 6.2.3.6   | Ensure events that modify /etc/issue and /etc/issue.net are collected (Automated)                | 🟢  |     |     |
+| 6.2.3.7   | Ensure events that modify /etc/hosts and /etc/hostname are collected (Automated)                 | 🟢  |     |     |
+| 6.2.3.8   | Ensure events that modify /etc/network and /etc/networks are collected (Automated)               | 🟢  |     |     |
+| 6.2.3.9   | Ensure events that modify /etc/netplan are collected (Automated)                                 | 🟢  |     |     |
+| 6.2.3.10  | Ensure use of privileged commands are collected (Automated)                                      | 🟢  |     |     |
+| 6.2.3.11  | Ensure events that modify /etc/group information are collected (Automated)                       | 🟢  |     |     |
+| 6.2.3.12  | Ensure events that modify /etc/passwd information are collected (Automated)                      | 🟢  |     |     |
+| 6.2.3.13  | Ensure events that modify /etc/shadow and /etc/gshadow are collected (Automated)                 | 🟢  |     |     |
+| 6.2.3.14  | Ensure events that modify /etc/security/opasswd are collected (Automated)                        | 🟢  |     |     |
+| 6.2.3.15  | Ensure events that modify /etc/nsswitch.conf file are collected (Automated)                      | 🟢  |     |     |
+| 6.2.3.16  | Ensure events that modify /etc/pam.conf and /etc/pam.d/ information are collected (Automated)    | 🟢  |     |     |
+| 6.2.3.17  | Ensure unsuccessful file access attempts are collected (Automated)                               | 🟢  |     |     |
+| 6.2.3.18  | Ensure discretionary access control permission modification events are collected (Automated)     | 🟢  |     |     |
+| 6.2.3.19  | Ensure successful file system mounts are collected (Automated)                                   | 🟢  |     |     |
+| 6.2.3.20  | Ensure session initiation information is collected (Automated)                                   | 🟢  |     |     |
+| 6.2.3.21  | Ensure login and logout events are collected (Automated)                                         | 🟢  |     |     |
+| 6.2.3.22  | Ensure file deletion events by users are collected (Automated)                                   | 🟢  |     |     |
+| 6.2.3.23  | Ensure events that modify the system's Mandatory Access Controls are collected (Automated)       | 🟢  |     |     |
+| 6.2.3.24  | Ensure successful and unsuccessful attempts to use the chcon command are collected (Automated)   | 🟢  |     |     |
+| 6.2.3.25  | Ensure successful and unsuccessful attempts to use the setfacl command are collected (Automated) | 🟢  |     |     |
+| 6.2.3.26  | Ensure successful and unsuccessful attempts to use the chacl command are collected (Automated)   | 🟢  |     |     |
+| 6.2.3.27  | Ensure successful and unsuccessful attempts to use the usermod command are collected (Automated) | 🟢  |     |     |
+| 6.2.3.28  | Ensure kernel module loading unloading and modification is collected (Automated)                 | 🟢  |     |     |
+| 6.2.3.29  | Ensure the audit configuration is immutable (Automated)                                          | 🟢  |     |     |
+| 6.2.3.30  | Ensure the running and on disk configuration is the same (Manual)                                |     | 🟡  |     |
 | 6.2.4     | **Configure auditd File Access**                                                                 | 🟢  |     |     |
-| 6.2.4.1   | Ensure audit log files mode is configured (Automated)                                            | 🟢  |     |     |
-| 6.2.4.2   | Ensure audit log files owner is configured (Automated)                                           | 🟢  |     |     |
-| 6.2.4.3   | Ensure audit log files group owner is configured (Automated)                                     | 🟢  |     |     |
-| 6.2.4.4   | Ensure the audit log file directory mode is configured (Automated)                               | 🟢  |     |     |
+| 6.2.4.1   | Ensure the audit log file directory mode is configured (Automated)                               | 🟢  |     |     |
+| 6.2.4.2   | Ensure audit log files mode is configured (Automated)                                            | 🟢  |     |     |
+| 6.2.4.3   | Ensure audit log files owner is configured (Automated)                                           | 🟢  |     |     |
+| 6.2.4.4   | Ensure audit log files group owner is configured (Automated)                                     | 🟢  |     |     |
 | 6.2.4.5   | Ensure audit configuration files mode is configured (Automated)                                  | 🟢  |     |     |
 | 6.2.4.6   | Ensure audit configuration files owner is configured (Automated)                                 | 🟢  |     |     |
 | 6.2.4.7   | Ensure audit configuration files group owner is configured (Automated)                           | 🟢  |     |     |
@@ -782,17 +816,17 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 6.3.2     | Ensure filesystem integrity is regularly checked (Automated)                                     | 🟢  |     |     |
 | 6.3.3     | Ensure cryptographic mechanisms are used to protect the integrity of audit tools (Automated)     | 🟢  |     |     |
 | 7         | **System Maintenance**                                                                           |     | 🟡  |     |
-| 7.1       | **System File Permissions**                                                                      |     | 🟡  |     |
-| 7.1.1     | Ensure permissions on /etc/passwd are configured (Automated)                                     | 🟢  |     |     |
-| 7.1.2     | Ensure permissions on /etc/passwd- are configured (Automated)                                    | 🟢  |     |     |
-| 7.1.3     | Ensure permissions on /etc/group are configured (Automated)                                      | 🟢  |     |     |
-| 7.1.4     | Ensure permissions on /etc/group- are configured (Automated)                                     | 🟢  |     |     |
-| 7.1.5     | Ensure permissions on /etc/shadow are configured (Automated)                                     | 🟢  |     |     |
-| 7.1.6     | Ensure permissions on /etc/shadow- are configured (Automated)                                    | 🟢  |     |     |
-| 7.1.7     | Ensure permissions on /etc/gshadow are configured (Automated)                                    | 🟢  |     |     |
-| 7.1.8     | Ensure permissions on /etc/gshadow- are configured (Automated)                                   | 🟢  |     |     |
-| 7.1.9     | Ensure permissions on /etc/shells are configured (Automated)                                     | 🟢  |     |     |
-| 7.1.10    | Ensure permissions on /etc/security/opasswd are configured (Automated)                           | 🟢  |     |     |
+| 7.1       | **Configure system file and directory access**                                                   |     | 🟡  |     |
+| 7.1.1     | Ensure access to /etc/passwd is configured (Automated)                                           | 🟢  |     |     |
+| 7.1.2     | Ensure access to /etc/passwd- is configured (Automated)                                          | 🟢  |     |     |
+| 7.1.3     | Ensure access to /etc/group is configured (Automated)                                            | 🟢  |     |     |
+| 7.1.4     | Ensure access to /etc/group- is configured (Automated)                                           | 🟢  |     |     |
+| 7.1.5     | Ensure access to /etc/shadow is configured (Automated)                                           | 🟢  |     |     |
+| 7.1.6     | Ensure access to /etc/shadow- is configured (Automated)                                          | 🟢  |     |     |
+| 7.1.7     | Ensure access to /etc/gshadow is configured (Automated)                                          | 🟢  |     |     |
+| 7.1.8     | Ensure access to /etc/gshadow- is configured (Automated)                                         | 🟢  |     |     |
+| 7.1.9     | Ensure access to /etc/shells is configured (Automated)                                           | 🟢  |     |     |
+| 7.1.10    | Ensure access to /etc/security/opasswd is configured (Automated)                                 | 🟢  |     |     |
 | 7.1.11    | Ensure world writable files and directories are secured (Automated)                              | 🟢  |     |     |
 | 7.1.12    | Ensure no files or directories without an owner and a group exist (Automated)                    |     | 🟡  |     |
 | 7.1.13    | Ensure SUID and SGID files are reviewed (Manual)                                                 |     | 🟡  |     |
@@ -806,7 +840,7 @@ The table reports implementation coverage, not a guarantee that every recommenda
 | 7.2.7     | Ensure no duplicate user names exist (Automated)                                                 |     | 🟡  |     |
 | 7.2.8     | Ensure no duplicate group names exist (Automated)                                                |     | 🟡  |     |
 | 7.2.9     | Ensure local interactive user home directories are configured (Automated)                        | 🟢  |     |     |
-| 7.2.10    | Ensure local interactive user dot files access is configured (Automated)                         | 🟢  |     |     |
+| 7.2.10    | Ensure local interactive user dot files access is configured (Automated)                         |     | 🟡  |     |
 
 ## License
 

@@ -23,22 +23,21 @@ cis_ubuntu2404_rule_1_1_1_2: true # freevxfs
 cis_ubuntu2404_rule_1_1_1_3: true # hfs
 cis_ubuntu2404_rule_1_1_1_4: true # hfsplus
 cis_ubuntu2404_rule_1_1_1_5: true # jffs2
-cis_ubuntu2404_rule_1_1_1_6: true # overlayfs - IMPACT: consider the impact on containerized workloads, as disabling may severely disrupt containerization.
+cis_ubuntu2404_rule_1_1_1_6: true # overlay - IMPACT: consider the impact on containerized workloads, as disabling may severely disrupt containerization.
 cis_ubuntu2404_rule_1_1_1_7: true # squashfs - IMPACT: Snap packages utilizes squashfs as a compressed filesystem, disabling squashfs will cause Snap packages to fail.
 cis_ubuntu2404_rule_1_1_1_8: true # udf - IMPACT: Microsoft Azure requires the usage of udf.
-cis_ubuntu2404_rule_1_1_1_9: true # usb-storage - IMPACT: Disabling the usb-storage module will disable any usage of USB storage devices.
-cis_ubuntu2404_rule_1_1_1_10: true # Blacklist unused vulnerable modules; unload only when not mounted
-cis_ubuntu2404_rule_1_1_2_1: true # /tmp
+cis_ubuntu2404_rule_1_1_1_9: true # firewire-core - IMPACT: disables FireWire devices.
+cis_ubuntu2404_rule_1_1_1_10: true # usb-storage - IMPACT: Disabling the usb-storage module will disable any usage of USB storage devices.
+cis_ubuntu2404_rule_1_1_1_11: true # Blacklist unused vulnerable modules; unload only when not mounted
+cis_ubuntu2404_rule_1_1_2_1_1: true # /tmp
 cis_ubuntu2404_rule_1_1_2_1_2: true
 cis_ubuntu2404_rule_1_1_2_1_3: true
 cis_ubuntu2404_rule_1_1_2_1_4: true
-cis_ubuntu2404_rule_1_1_2_2: true # /dev/shm
+cis_ubuntu2404_rule_1_1_2_2_1: true # /dev/shm
+cis_ubuntu2404_rule_1_1_2_2_2: true
+cis_ubuntu2404_rule_1_1_2_2_3: true
+cis_ubuntu2404_rule_1_1_2_2_4: true
 # Not implemented: these separate partitions require site-specific block-device layouts.
-# cis_ubuntu2404_rule_1_1_2_3: true # NOT IMPLEMENTED
-# cis_ubuntu2404_rule_1_1_2_4: true # NOT IMPLEMENTED
-# cis_ubuntu2404_rule_1_1_2_5: true # NOT IMPLEMENTED
-# cis_ubuntu2404_rule_1_1_2_6: true # NOT IMPLEMENTED
-# cis_ubuntu2404_rule_1_1_2_7: true # NOT IMPLEMENTED
 # cis_ubuntu2404_rule_1_1_2_3_1: true # NOT IMPLEMENTED
 # cis_ubuntu2404_rule_1_1_2_3_2: true # NOT IMPLEMENTED
 # cis_ubuntu2404_rule_1_1_2_3_3: true # NOT IMPLEMENTED
@@ -59,11 +58,19 @@ cis_ubuntu2404_rule_1_1_2_2: true # /dev/shm
 # cis_ubuntu2404_rule_1_1_2_7_4: true # NOT IMPLEMENTED
 cis_ubuntu2404_rule_1_2_1_1: true
 cis_ubuntu2404_rule_1_2_1_2: true
+cis_ubuntu2404_rule_1_2_1_3: true
+cis_ubuntu2404_rule_1_2_1_4: true
+cis_ubuntu2404_rule_1_2_1_5: true
+cis_ubuntu2404_rule_1_2_1_6: true
+cis_ubuntu2404_rule_1_2_1_7: true
+cis_ubuntu2404_rule_1_2_1_8: true
+cis_ubuntu2404_rule_1_2_1_9: true
 cis_ubuntu2404_rule_1_2_2_1: true
 cis_ubuntu2404_rule_1_3_1_1: true
 cis_ubuntu2404_rule_1_3_1_2: true
-cis_ubuntu2404_rule_1_3_1_3: true # Set applicable profiles to complain mode
-cis_ubuntu2404_rule_1_3_1_4: false # Enforcing every profile is opt-in
+cis_ubuntu2404_rule_1_3_1_3: true
+cis_ubuntu2404_rule_1_3_1_4: true
+cis_ubuntu2404_apparmor_mode: complain # complain | enforce (CIS 1.3.1.3 expects enforce)
 cis_ubuntu2404_rule_1_4_1: true # NOTE: depends also on 'cis_ubuntu2404_set_boot_pass' and 'cis_ubuntu2404_disable_boot_pass'
 cis_ubuntu2404_rule_1_4_2: true
 cis_ubuntu2404_rule_1_5_1: true
@@ -71,32 +78,39 @@ cis_ubuntu2404_rule_1_5_2: true
 cis_ubuntu2404_rule_1_5_3: true
 cis_ubuntu2404_rule_1_5_4: true
 cis_ubuntu2404_rule_1_5_5: true
+cis_ubuntu2404_rule_1_5_6: true
+cis_ubuntu2404_rule_1_5_7: true
+cis_ubuntu2404_rule_1_5_8: true
+cis_ubuntu2404_rule_1_5_9: true
+cis_ubuntu2404_rule_1_5_10: true
+cis_ubuntu2404_rule_1_5_11: true
+cis_ubuntu2404_rule_1_5_12: true
 cis_ubuntu2404_rule_1_6_1: true
 cis_ubuntu2404_rule_1_6_2: true
 cis_ubuntu2404_rule_1_6_3: true
 cis_ubuntu2404_rule_1_6_4: true
 cis_ubuntu2404_rule_1_6_5: true
 cis_ubuntu2404_rule_1_6_6: true
-cis_ubuntu2404_rule_1_7_1: true
+cis_ubuntu2404_rule_1_6_7: true
+cis_ubuntu2404_rule_1_6_8: true
+cis_ubuntu2404_rule_1_6_9: true
+cis_ubuntu2404_rule_1_6_10: true
+cis_ubuntu2404_rule_1_7_0: true # NOTE: EXTENDED - depends also on 'cis_ubuntu2404_allow_gdm_gui'
+cis_ubuntu2404_rule_1_7_1: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
 cis_ubuntu2404_rule_1_7_2: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
 cis_ubuntu2404_rule_1_7_3: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
-cis_ubuntu2404_rule_1_7_4: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
+cis_ubuntu2404_rule_1_7_4: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui' and 'cis_ubuntu2404_allow_autofs'
 cis_ubuntu2404_rule_1_7_5: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
-cis_ubuntu2404_rule_1_7_6: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui' and 'cis_ubuntu2404_allow_autofs'
-cis_ubuntu2404_rule_1_7_7: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui' and 'cis_ubuntu2404_allow_autofs'
-cis_ubuntu2404_rule_1_7_8: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
-cis_ubuntu2404_rule_1_7_9: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
-cis_ubuntu2404_rule_1_7_10: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
+cis_ubuntu2404_rule_1_7_6: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
+cis_ubuntu2404_rule_1_7_7: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
 cis_ubuntu2404_rule_1_7_11: true # NOTE: EXTENDED - depends also on 'cis_ubuntu2404_allow_gdm_gui'
 ## SECTION 2 rules
 cis_ubuntu2404_rule_2_1_1: true # NOTE: depends also on 'cis_ubuntu2404_allow_autofs'
 cis_ubuntu2404_rule_2_1_1_remove: true # NOTE: depends also on 'cis_ubuntu2404_allow_autofs'
 cis_ubuntu2404_rule_2_1_2: true
-cis_ubuntu2404_rule_2_1_2_remove: true
 cis_ubuntu2404_rule_2_1_3: true
 cis_ubuntu2404_rule_2_1_3_remove: true
 cis_ubuntu2404_rule_2_1_4: true
-cis_ubuntu2404_rule_2_1_4_remove: true
 cis_ubuntu2404_rule_2_1_5: true
 cis_ubuntu2404_rule_2_1_5_remove: true
 cis_ubuntu2404_rule_2_1_6: true
@@ -109,14 +123,14 @@ cis_ubuntu2404_rule_2_1_9: true
 cis_ubuntu2404_rule_2_1_9_remove: true
 cis_ubuntu2404_rule_2_1_10: true
 cis_ubuntu2404_rule_2_1_10_remove: true
-cis_ubuntu2404_rule_2_1_11: true # NOTE: depends also on 'cis_ubuntu2404_allow_cups'
-cis_ubuntu2404_rule_2_1_11_remove: true # NOTE: depends also on 'cis_ubuntu2404_allow_cups'
+cis_ubuntu2404_rule_2_1_11: true
+cis_ubuntu2404_rule_2_1_11_remove: true
 cis_ubuntu2404_rule_2_1_12: true
 cis_ubuntu2404_rule_2_1_12_remove: true
 cis_ubuntu2404_rule_2_1_13: true
 cis_ubuntu2404_rule_2_1_13_remove: true
-cis_ubuntu2404_rule_2_1_14: true
-cis_ubuntu2404_rule_2_1_14_remove: true
+cis_ubuntu2404_rule_2_1_14: true # NOTE: depends also on 'cis_ubuntu2404_allow_cups'
+cis_ubuntu2404_rule_2_1_14_remove: true # NOTE: depends also on 'cis_ubuntu2404_allow_cups'
 cis_ubuntu2404_rule_2_1_15: true
 cis_ubuntu2404_rule_2_1_15_remove: true
 cis_ubuntu2404_rule_2_1_16: true
@@ -127,10 +141,14 @@ cis_ubuntu2404_rule_2_1_18: true
 cis_ubuntu2404_rule_2_1_18_remove: true
 cis_ubuntu2404_rule_2_1_19: true
 cis_ubuntu2404_rule_2_1_19_remove: true
-cis_ubuntu2404_rule_2_1_20: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
-cis_ubuntu2404_rule_2_1_20_remove: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
+cis_ubuntu2404_rule_2_1_20: true
+cis_ubuntu2404_rule_2_1_20_remove: true
 cis_ubuntu2404_rule_2_1_21: true
+cis_ubuntu2404_rule_2_1_21_remove: true
 cis_ubuntu2404_rule_2_1_22: true
+cis_ubuntu2404_rule_2_1_22_remove: true
+cis_ubuntu2404_rule_2_1_23: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
+cis_ubuntu2404_rule_2_1_23_remove: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
 cis_ubuntu2404_rule_2_2_1: true
 cis_ubuntu2404_rule_2_2_2: true
 cis_ubuntu2404_rule_2_2_3: true
@@ -151,57 +169,76 @@ cis_ubuntu2404_rule_2_4_1_5: true
 cis_ubuntu2404_rule_2_4_1_6: true
 cis_ubuntu2404_rule_2_4_1_7: true
 cis_ubuntu2404_rule_2_4_1_8: true
+cis_ubuntu2404_rule_2_4_1_9: true
 cis_ubuntu2404_rule_2_4_2_1: true
 ## SECTION 3 rules
 cis_ubuntu2404_rule_3_1_1: true # NOTE: depends also on 'cis_ubuntu2404_required_ipv6'
 cis_ubuntu2404_rule_3_1_2: false # NOTE: disabled
 cis_ubuntu2404_rule_3_1_3: true
+cis_ubuntu2404_rule_3_1_4: true # NOTE: EXTENDED - prefer IPv4 name resolution when IPv6 is disabled
 cis_ubuntu2404_rule_3_1_3_remove: true # NOTE: remove 'bluez' package
 cis_ubuntu2404_rule_3_2_1: true
 cis_ubuntu2404_rule_3_2_2: true
 cis_ubuntu2404_rule_3_2_3: true
 cis_ubuntu2404_rule_3_2_4: true
-cis_ubuntu2404_rule_3_3_1: true
-cis_ubuntu2404_rule_3_3_2: true
-cis_ubuntu2404_rule_3_3_3: true
-cis_ubuntu2404_rule_3_3_4: true
-cis_ubuntu2404_rule_3_3_5: true
-cis_ubuntu2404_rule_3_3_6: true
-cis_ubuntu2404_rule_3_3_7: true
-cis_ubuntu2404_rule_3_3_8: true
-cis_ubuntu2404_rule_3_3_9: true
-cis_ubuntu2404_rule_3_3_10: true
-cis_ubuntu2404_rule_3_3_11: true
+cis_ubuntu2404_rule_3_2_5: true
+cis_ubuntu2404_rule_3_2_6: true
+cis_ubuntu2404_rule_3_3_1_1: true
+cis_ubuntu2404_rule_3_3_1_2: true
+cis_ubuntu2404_rule_3_3_1_3: true
+cis_ubuntu2404_rule_3_3_1_4: true
+cis_ubuntu2404_rule_3_3_1_5: true
+cis_ubuntu2404_rule_3_3_1_6: true
+cis_ubuntu2404_rule_3_3_1_7: true
+cis_ubuntu2404_rule_3_3_1_8: true
+cis_ubuntu2404_rule_3_3_1_9: true
+cis_ubuntu2404_rule_3_3_1_10: true
+cis_ubuntu2404_rule_3_3_1_11: true
+cis_ubuntu2404_rule_3_3_1_12: true
+cis_ubuntu2404_rule_3_3_1_13: true
+cis_ubuntu2404_rule_3_3_1_14: true
+cis_ubuntu2404_rule_3_3_1_15: true
+cis_ubuntu2404_rule_3_3_1_16: true
+cis_ubuntu2404_rule_3_3_1_17: true
+cis_ubuntu2404_rule_3_3_1_18: true
+cis_ubuntu2404_rule_3_3_2_1: true
+cis_ubuntu2404_rule_3_3_2_2: true
+cis_ubuntu2404_rule_3_3_2_3: true
+cis_ubuntu2404_rule_3_3_2_4: true
+cis_ubuntu2404_rule_3_3_2_5: true
+cis_ubuntu2404_rule_3_3_2_6: true
+cis_ubuntu2404_rule_3_3_2_7: true
+cis_ubuntu2404_rule_3_3_2_8: true
 ## SECTION 4 rules
-cis_ubuntu2404_rule_4_1_1: true # NOTE: Audited after the selected firewall is configured
-cis_ubuntu2404_rule_4_2_1: true # NOTE: 'cis_ubuntu2404_firewall == ufw'
-cis_ubuntu2404_rule_4_2_2: true # NOTE: 'cis_ubuntu2404_firewall == ufw'
-cis_ubuntu2404_rule_4_2_3: true # NOTE: 'cis_ubuntu2404_firewall == ufw'
-cis_ubuntu2404_rule_4_2_4: true # NOTE: 'cis_ubuntu2404_firewall == ufw'
-cis_ubuntu2404_rule_4_2_5: true # NOTE: 'cis_ubuntu2404_firewall == ufw'
-cis_ubuntu2404_rule_4_2_6: true # NOTE: 'cis_ubuntu2404_firewall == ufw'
-cis_ubuntu2404_rule_4_2_7: true # NOTE: 'cis_ubuntu2404_firewall == ufw'
-cis_ubuntu2404_rule_4_3_1: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_2: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_3: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_4: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_5: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_6: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_7: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_8: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_9: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_3_10: true # NOTE: 'cis_ubuntu2404_firewall == nftables'
-cis_ubuntu2404_rule_4_4_1_1: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_1_2: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_1_3: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_2_1: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_2_2: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_2_3: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_2_4: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_3_1: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_3_2: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_3_3: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
-cis_ubuntu2404_rule_4_4_3_4: true # NOTE: 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_1_1: true # NOTE: 'cis_ubuntu2404_firewall == ufw' - Ensure ufw is installed
+cis_ubuntu2404_rule_4_1_2: true # NOTE: 'cis_ubuntu2404_firewall == ufw' - Ensure ufw service is configured
+cis_ubuntu2404_rule_4_1_3: true # NOTE: 'cis_ubuntu2404_firewall == ufw' - Ensure ufw incoming default is configured
+cis_ubuntu2404_rule_4_1_4: true # NOTE: 'cis_ubuntu2404_firewall == ufw' - Ensure ufw outgoing default is configured
+cis_ubuntu2404_rule_4_1_5: true # NOTE: 'cis_ubuntu2404_firewall == ufw' - Ensure ufw routed default is configured
+# EXTENDED - not part of CIS v2.0.0 (section 4 only covers ufw). Kept for the
+# general firewall audit, nftables and iptables setups.
+cis_ubuntu2404_rule_4_2_0: true # NOTE: EXTENDED - audit that a single firewall utility is in use
+cis_ubuntu2404_rule_4_3_1: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_2: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_3: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_4: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_5: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_6: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_7: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_8: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_9: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_3_10: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == nftables'
+cis_ubuntu2404_rule_4_4_1_1: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_1_2: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_1_3: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_2_1: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_2_2: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_2_3: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_2_4: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_3_1: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_3_2: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_3_3: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
+cis_ubuntu2404_rule_4_4_3_4: true # NOTE: EXTENDED - 'cis_ubuntu2404_firewall == iptables'
 ## SECTION 5 rules
 cis_ubuntu2404_rule_5_1_0: true # NOTE: EXTENDED
 cis_ubuntu2404_rule_5_1_1: true
@@ -226,8 +263,10 @@ cis_ubuntu2404_rule_5_1_19: true
 cis_ubuntu2404_rule_5_1_20: true
 cis_ubuntu2404_rule_5_1_21: true
 cis_ubuntu2404_rule_5_1_22: true
-cis_ubuntu2404_rule_5_1_23: true # NOTE: EXTENDED - own added, not included in CIS
-cis_ubuntu2404_rule_5_1_24: true # NOTE: EXTENDED - depends also on 'cis_ubuntu2404_rule_5_1_24_ssh_pub_key'
+cis_ubuntu2404_rule_5_1_23: true
+cis_ubuntu2404_rule_5_1_24: true # NOTE: depends also on 'cis_ubuntu2404_ssh_listen_address'
+cis_ubuntu2404_rule_5_1_25: true # NOTE: EXTENDED
+cis_ubuntu2404_rule_5_1_26: true # NOTE: EXTENDED - depends also on 'cis_ubuntu2404_rule_5_1_26_ssh_pub_key'
 cis_ubuntu2404_rule_5_2_1: true
 cis_ubuntu2404_rule_5_2_2: true
 cis_ubuntu2404_rule_5_2_3: true
@@ -238,6 +277,7 @@ cis_ubuntu2404_rule_5_2_7: true
 cis_ubuntu2404_rule_5_3_1_1: true
 cis_ubuntu2404_rule_5_3_1_2: true
 cis_ubuntu2404_rule_5_3_1_3: true
+cis_ubuntu2404_rule_5_3_1_4: true
 cis_ubuntu2404_rule_5_3_2_1: true
 cis_ubuntu2404_rule_5_3_2_2: true
 cis_ubuntu2404_rule_5_3_2_3: true
@@ -278,26 +318,29 @@ cis_ubuntu2404_rule_5_4_3_1: true
 cis_ubuntu2404_rule_5_4_3_2: true
 cis_ubuntu2404_rule_5_4_3_3: true
 ## SECTION 6 rules
-cis_ubuntu2404_rule_6_1_1_1: true
-cis_ubuntu2404_rule_6_1_1_2: true
-cis_ubuntu2404_rule_6_1_1_3: true
-cis_ubuntu2404_rule_6_1_1_4: true
-cis_ubuntu2404_rule_6_1_2_1_1: true # NOTE: journald-remote - depends also on 'cis_ubuntu2404_preferred_capturing_log_method' and 'cis_ubuntu2404_set_journal_upload'
-cis_ubuntu2404_rule_6_1_2_1_2: true # NOTE: journald-remote - depends also on 'cis_ubuntu2404_preferred_capturing_log_method' and 'cis_ubuntu2404_set_journal_upload'
-cis_ubuntu2404_rule_6_1_2_1_3: true # NOTE: journald-remote - depends also on 'cis_ubuntu2404_preferred_capturing_log_method' and 'cis_ubuntu2404_set_journal_upload'
-cis_ubuntu2404_rule_6_1_2_1_4: true # NOTE: journald - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_2_2: true # NOTE: journald - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_2_3: true # NOTE: journald - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_2_4: true # NOTE: journald - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_3_1: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_3_2: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_3_3: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_3_4: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_3_5: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_3_6: true # NOTE: rsyslog-remote - depends also on 'cis_ubuntu2404_preferred_capturing_log_method' and 'cis_ubuntu2404_set_rsyslog_remote'
-cis_ubuntu2404_rule_6_1_3_7: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_3_8: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
-cis_ubuntu2404_rule_6_1_4_1: true
+cis_ubuntu2404_rule_6_1_1_1_1: true
+cis_ubuntu2404_rule_6_1_1_1_2: true # NOTE: depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_1_1_3: true # NOTE: depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_1_1_4: true
+cis_ubuntu2404_rule_6_1_1_1_5: true
+cis_ubuntu2404_rule_6_1_1_1_6: true
+cis_ubuntu2404_rule_6_1_1_1_7: true
+cis_ubuntu2404_rule_6_1_2_1: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_2_2: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_2_3: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_2_4: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_2_5: true # NOTE: rsyslog-remote - depends also on 'cis_ubuntu2404_preferred_capturing_log_method' and 'cis_ubuntu2404_set_rsyslog_remote'
+cis_ubuntu2404_rule_6_1_2_6: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_2_7: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_2_8: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_2_9: true # NOTE: rsyslog-remote - depends also on 'cis_ubuntu2404_preferred_capturing_log_method' and 'cis_ubuntu2404_set_rsyslog_remote'
+cis_ubuntu2404_rule_6_1_2_10: true # NOTE: rsyslog - depends also on 'cis_ubuntu2404_preferred_capturing_log_method'
+cis_ubuntu2404_rule_6_1_3_1: true
+# EXTENDED - journal upload and single logging system, not part of CIS v2.0.0
+cis_ubuntu2404_rule_6_1_4_1: true # NOTE: EXTENDED - depends also on 'cis_ubuntu2404_set_journal_upload'
+cis_ubuntu2404_rule_6_1_4_2: true # NOTE: EXTENDED - depends also on 'cis_ubuntu2404_set_journal_upload'
+cis_ubuntu2404_rule_6_1_4_3: true # NOTE: EXTENDED - depends also on 'cis_ubuntu2404_set_journal_upload'
+cis_ubuntu2404_rule_6_1_4_4: true # NOTE: EXTENDED
 cis_ubuntu2404_rule_6_2_1_1: true
 cis_ubuntu2404_rule_6_2_1_2: true
 cis_ubuntu2404_rule_6_2_1_3: true
@@ -326,7 +369,16 @@ cis_ubuntu2404_rule_6_2_3_17: true
 cis_ubuntu2404_rule_6_2_3_18: true
 cis_ubuntu2404_rule_6_2_3_19: true
 cis_ubuntu2404_rule_6_2_3_20: true
-cis_ubuntu2404_rule_6_2_3_21: true # Manual check for audit rule drift
+cis_ubuntu2404_rule_6_2_3_21: true
+cis_ubuntu2404_rule_6_2_3_22: true
+cis_ubuntu2404_rule_6_2_3_23: true
+cis_ubuntu2404_rule_6_2_3_24: true
+cis_ubuntu2404_rule_6_2_3_25: true
+cis_ubuntu2404_rule_6_2_3_26: true
+cis_ubuntu2404_rule_6_2_3_27: true
+cis_ubuntu2404_rule_6_2_3_28: true
+cis_ubuntu2404_rule_6_2_3_29: true
+cis_ubuntu2404_rule_6_2_3_30: true # Manual check for audit rule drift
 cis_ubuntu2404_rule_6_2_4_0: true # NOTE: EXTENDED
 cis_ubuntu2404_rule_6_2_4_1: true
 cis_ubuntu2404_rule_6_2_4_2: true
@@ -373,24 +425,29 @@ cis_ubuntu2404_regex_base_search: '^(#(\s)*)?'
 cis_ubuntu2404_regex_base_search_equals: '\s*=.*$'
 cis_ubuntu2404_shell_executable: /bin/bash
 cis_ubuntu2404_print_info_join_by: "\n"
-
+cis_ubuntu2404_print_info_prefix: |-
+  #############################################################################################
+  [ MANUAL REVIEW ]
+cis_ubuntu2404_print_info_suffix: "#############################################################################################"
 # SPECIAL options rule overview
 # ---------------------------------------
 # BOOTLOADER set (cis_ubuntu2404_rule_1_4_1)
 cis_ubuntu2404_set_boot_pass: false
 cis_ubuntu2404_disable_boot_pass: true
-# autofs allow auto mount (cis_ubuntu2404_rule_1_7_6|cis_ubuntu2404_rule_1_7_7|cis_ubuntu2404_rule_2_1_1)
+# autofs allow auto mount (cis_ubuntu2404_rule_1_7_4|cis_ubuntu2404_rule_2_1_1)
 cis_ubuntu2404_allow_autofs: false
-# gdm allow, else remove (cis_ubuntu2404_rule_1_7_*,cis_ubuntu2404_rule_2_1_20)
+# gdm allow (cis_ubuntu2404_rule_1_7_*, cis_ubuntu2404_rule_2_1_23)
 cis_ubuntu2404_allow_gdm_gui: false
 # cups allow printer service, else remove (cis_ubuntu2404_rule_2_1_11)
 cis_ubuntu2404_allow_cups: false
 # ipv6 is required (cis_ubuntu2404_rule_3_1_1)
 cis_ubuntu2404_required_ipv6: false
-# cis_ubuntu2404_set_journal_upload_url (cis_ubuntu2404_rule_6_1_2_1_1-4)
+# cis_ubuntu2404_set_journal_upload_url (cis_ubuntu2404_rule_6_1_4_1-3)
 cis_ubuntu2404_set_journal_upload: false
-# cis_ubuntu2404_set_rsyslog_remote_target (cis_ubuntu2404_rule_6_1_3_6)
+# cis_ubuntu2404_set_rsyslog_remote_target (cis_ubuntu2404_rule_6_1_2_5)
 cis_ubuntu2404_set_rsyslog_remote: false
+# CA certificate used for rsyslog gtls forwarding (cis_ubuntu2404_rule_6_1_2_10)
+cis_ubuntu2404_rsyslog_ca_file: /etc/ssl/certs/ca-certificates.crt
 # AIDE perform install/config (cis_ubuntu2404_rule_6_3_1-3)
 cis_ubuntu2404_install_aide: true # NOTE: depends also on 'cis_ubuntu2404_config_aide'
 cis_ubuntu2404_config_aide: true
@@ -399,7 +456,7 @@ cis_ubuntu2404_config_aide: true
 
 # SPECIAL variables
 # ---------------------------------------
-# Ensure unused filesystems kernel modules are not available (cis_ubuntu2404_rule_1_1_1_10)
+# Ensure unused filesystems kernel modules are not available (cis_ubuntu2404_rule_1_1_1_11)
 cis_ubuntu2404_fs_known_vulnerable:
   - afs
   - ceph
@@ -429,17 +486,19 @@ cis_ubuntu2404_rule_1_1_2_1_tmp_size: 2G
 cis_ubuntu2404_bootloader_password: random # pragma: allowlist secret
 # grub default file path (cis_ubuntu2404_rule_1_3_1_2)
 cis_ubuntu2404_default_grub_file: /etc/default/grub
-# (cis_ubuntu2404_rule_1_5_2)
+# (cis_ubuntu2404_rule_1_5_3)
 cis_ubuntu2404_sysctl_kernel_yama_ptrace_scope: 1
-# gdm banner message (cis_ubuntu2404_rule_1_7_2)
+# (cis_ubuntu2404_rule_1_5_8) 1 or 2 per CIS; 2 hides kernel addresses from every user
+cis_ubuntu2404_sysctl_kernel_kptr_restrict: 2
+# gdm banner message (cis_ubuntu2404_rule_1_7_1)
 cis_ubuntu2404_warning_banner: Authorized users only. All activity may be monitored and reported.
-# (cis_ubuntu2404_rule_1_7_4)
+# (cis_ubuntu2404_rule_1_7_3)
 cis_ubuntu2404_rule_gdm_lock_delay: 5
 cis_ubuntu2404_rule_gdm_idle_delay: 900
 
 # Choose time synchronization (cis_ubuntu2404_rule_2_3_1_1)
 cis_ubuntu2404_time_synchronization_service: chrony # chrony | systemd-timesyncd
-# Chrony NTP sources are rendered into /etc/chrony/sources.d/ (cis_ubuntu2404_rule_2_3_3_1)
+# Chrony NTP sources are rendered into /etc/chrony/sources.d/cis-ubuntu2404/ (cis_ubuntu2404_rule_2_3_3_1)
 cis_ubuntu2404_time_synchronization_time_server:
   - uri: time.cloudflare.com # time.nist.gov
     config: iburst
@@ -448,7 +507,7 @@ cis_ubuntu2404_time_synchronization_time_server:
 # Chrony daemon user in /etc/chrony/chrony.conf (cis_ubuntu2404_rule_2_3_3_2)
 cis_ubuntu2404_chrony_owner: _chrony
 cis_ubuntu2404_chrony_group: _chrony
-# cron allow users (cis_ubuntu2404_rule_2_4_1_8)
+# cron allow users (cis_ubuntu2404_rule_2_4_1_9)
 cis_ubuntu2404_cron_allow_users:
   - root
 # at allow users (cis_ubuntu2404_rule_2_4_2_1)
@@ -457,18 +516,47 @@ cis_ubuntu2404_at_allow_users:
 
 # choose firewall (cis_ubuntu2404_rule_4_*)
 cis_ubuntu2404_firewall: ufw # ufw | nftables | iptables
-# define if outgoing traffic should be default deny or allow (cis_ubuntu2404_rule_4_2_7)
+# define if outgoing traffic should be default deny or allow (cis_ubuntu2404_rule_4_1_4)
 cis_ubuntu2404_firewall_ufw_outgoing_policy: deny
 # defined nftable table name (cis_ubuntu2404_rule_4_3_4-9)
 cis_ubuntu2404_firewall_nftables_table_name: filter
 
-# (cis_ubuntu2404_rule_4_2_6)
+# (cis_ubuntu2404_rule_4_1_2)
 cis_ubuntu2404_firewall_rules_exist_open_ports: []
   # - rule: allow
   #   port: 80
   #   direction: in
   #   protocol: any
   #   comment: "allow http in"
+
+# outbound allow rules added before a deny/reject outgoing default
+# (cis_ubuntu2404_rule_4_1_4), example list from the CIS remediation
+cis_ubuntu2404_firewall_rules_allow_out_ports:
+  - rule: allow
+    port: 53
+    protocol: any
+    direction: out
+    comment: "allow DNS out"
+  - rule: allow
+    port: 853
+    protocol: any
+    direction: out
+    comment: "allow DNS over TLS out"
+  - rule: allow
+    port: 123
+    protocol: udp
+    direction: out
+    comment: "allow NTP out"
+  - rule: allow
+    port: 80
+    protocol: tcp
+    direction: out
+    comment: "allow HTTP out"
+  - rule: allow
+    port: 443
+    protocol: tcp
+    direction: out
+    comment: "allow HTTPS out"
 
 # ssh conf's
 # allows/denies for users/groups (cis_ubuntu2404_rule_5_1_4)
@@ -487,29 +575,35 @@ cis_ubuntu2404_ssh_ciphers:
 # (cis_ubuntu2404_rule_5_1_7)
 cis_ubuntu2404_ssh_client_alive_interval: 15
 cis_ubuntu2404_ssh_client_alive_count_max: 3
-# KexAlgorithms (cis_ubuntu2404_rule_5_1_12)
+# KexAlgorithms (cis_ubuntu2404_rule_5_1_12, 5_1_23)
 cis_ubuntu2404_ssh_kex_algorithms:
+  - mlkem768x25519-sha256 # post-quantum hybrid (OpenSSH >= 9.9)
+  - sntrup761x25519-sha512 # post-quantum hybrid (OpenSSH >= 9.0)
+  - sntrup761x25519-sha512@openssh.com # post-quantum hybrid (OpenSSH >= 9.0)
+  - curve25519-sha256
   - curve25519-sha256@libssh.org
   - ecdh-sha2-nistp521
   - ecdh-sha2-nistp384
   - ecdh-sha2-nistp256
   - diffie-hellman-group-exchange-sha256
+cis_ubuntu2404_ssh_kex_algorithms_effective: "{{ cis_ubuntu2404_ssh_kex_algorithms }}"
 # log level (cis_ubuntu2404_rule_5_1_13)
 cis_ubuntu2404_ssh_login_grace_time: 60
 # log level (cis_ubuntu2404_rule_5_1_14)
 cis_ubuntu2404_ssh_log_level: VERBOSE # VERBOSE | INFO
 # MACs (cis_ubuntu2404_rule_5_1_15)
 cis_ubuntu2404_ssh_macs:
-  - hmac-sha2-512 # NOTE: FIPS 140 approved
-  - hmac-sha2-256 # NOTE: FIPS 140 approved
-  - hmac-sha1 # NOTE: FIPS 140 approved
+  - hmac-sha2-512-etm@openssh.com # Encrypt-then-MAC
+  - hmac-sha2-256-etm@openssh.com # Encrypt-then-MAC
+  - hmac-sha2-512
+  - hmac-sha2-256
 # (cis_ubuntu2404_rule_5_1_16)
 cis_ubuntu2404_ssh_max_auth_tries: 4
 # (cis_ubuntu2404_rule_5_1_17)
 cis_ubuntu2404_ssh_max_sessions: 10
 # (cis_ubuntu2404_rule_5_1_20)
 cis_ubuntu2404_ssh_permit_root_login: "no"
-# (cis_ubuntu2404_rule_5_1_23)
+# (cis_ubuntu2404_rule_5_1_24, cis_ubuntu2404_rule_5_1_25)
 cis_ubuntu2404_ssh_port: 22
 cis_ubuntu2404_ssh_address_family: "any" # any (the default) | inet (use IPv4 only) | inet6 (use IPv6 only)
 cis_ubuntu2404_ssh_authentication_methods: "publickey"
@@ -519,8 +613,10 @@ cis_ubuntu2404_ssh_tcp_keep_alive: "no"
 cis_ubuntu2404_ssh_x11_forwarding: "no"
 cis_ubuntu2404_ssh_allow_tcp_forwarding: "no"
 # (cis_ubuntu2404_rule_5_1_24)
-cis_ubuntu2404_rule_5_1_24_ssh_user: "{{ ansible_user }}"
-# cis_ubuntu2404_rule_5_1_24_ssh_pub_key: "<ADD_PUB_KEY>"
+cis_ubuntu2404_ssh_listen_address: "{{ cis_ubuntu2404_default_ip_address | default('') }}"
+# (cis_ubuntu2404_rule_5_1_26)
+cis_ubuntu2404_rule_5_1_26_ssh_user: "{{ ansible_user }}"
+# cis_ubuntu2404_rule_5_1_26_ssh_pub_key: "<ADD_PUB_KEY>"
 
 # (cis_ubuntu2404_rule_5_2_6)
 cis_ubuntu2404_sudo_timestamp_timeout: 15 # 15 minutes or less as per your site policy
@@ -563,7 +659,7 @@ cis_ubuntu2404_password_inactive: 45
 cis_ubuntu2404_umask: "0027"
 cis_ubuntu2404_tmout: "900"
 
-# journald log file rotation (cis_ubuntu2404_rule_6_1_1_3)
+# journald log file rotation (cis_ubuntu2404_rule_6_1_1_1_5)
 cis_ubuntu2404_journald_system_max_use: 4G
 cis_ubuntu2404_journald_system_keep_free: 8G
 cis_ubuntu2404_journald_runtime_max_use: 256M
@@ -573,13 +669,13 @@ cis_ubuntu2404_journald_max_file_sec: 1month
 # preferred method for capturing logs (cis_ubuntu2404_rule_6_1_*)
 cis_ubuntu2404_preferred_capturing_log_method: journald # journald | rsyslog
 
-# systemd-journal-upload remote upload (cis_ubuntu2404_rule_6_1_2_1_1-4)
+# systemd-journal-upload remote upload (cis_ubuntu2404_rule_6_1_4_1-3)
 cis_ubuntu2404_set_journal_upload_url: null
 cis_ubuntu2404_set_journal_upload_server_key_file: /etc/ssl/private/journal-upload.pem
 cis_ubuntu2404_set_journal_upload_server_certificate_file: /etc/ssl/certs/journal-upload.pem
 cis_ubuntu2404_set_journal_upload_trusted_certificate_file: /etc/ssl/ca/trusted.pem
 
-# rsyslog remote log host (cis_ubuntu2404_rule_6_1_3_6)
+# rsyslog remote log host (cis_ubuntu2404_rule_6_1_2_5)
 cis_ubuntu2404_set_rsyslog_remote_target: null
 cis_ubuntu2404_set_rsyslog_remote_port: 514
 cis_ubuntu2404_set_rsyslog_remote_protocol: tcp
@@ -595,7 +691,7 @@ cis_ubuntu2404_audit_space_left_action: email # email | exec | single | halt
 cis_ubuntu2404_audit_admin_space_left_action: single # single | halt
 # (cis_ubuntu2404_rule_6_2_4_1-4)
 cis_ubuntu2404_audit_log_path: /var/log/audit
-# auditd group (cis_ubuntu2404_rule_6_2_4_3)
+# auditd group (cis_ubuntu2404_rule_6_2_4_4)
 cis_ubuntu2404_audit_log_group: adm
 # in file (cis_6_2_3_3.rules.j2) and (cis_ubuntu2404_rule_5_2_3)
 cis_ubuntu2404_audit_sudo_log_file: /var/log/sudo.log
@@ -631,127 +727,27 @@ cis_ubuntu2404_2_1_rule_set:
       - autofs
     disable: "{{ cis_ubuntu2404_rule_2_1_1 and not cis_ubuntu2404_allow_autofs }}"
     remove: "{{ cis_ubuntu2404_rule_2_1_1_remove and not cis_ubuntu2404_allow_autofs }}"
-  - title: SECTION2 | 2.1.2 | Ensure avahi daemon services are not in use
+  - title: SECTION2 | 2.1.3 | Ensure avahi daemon services are not in use
     service:
       - avahi-daemon.socket
       - avahi-daemon.service
     apt:
       - avahi-daemon
-    disable: "{{ cis_ubuntu2404_rule_2_1_2 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_2_remove }}"
-  - title: SECTION2 | 2.1.3 | Ensure dhcp server services are not in use
+    disable: "{{ cis_ubuntu2404_rule_2_1_3 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_3_remove }}"
+  - title: SECTION2 | 2.1.5 | Ensure dhcp server services are not in use
     service:
       - isc-dhcp-server.service
       - isc-dhcp-server6.service
+      - kea-dhcp-ddns-server.service
+      - kea-dhcp4-server.service
+      - kea-dhcp6-server.service
     apt:
       - isc-dhcp-server
-    disable: "{{ cis_ubuntu2404_rule_2_1_3 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_3_remove }}"
-  - title: SECTION2 | 2.1.4 | Ensure dns server services are not in use
-    service:
-      - named.service
-      # - bind9.service
-    apt:
-      - bind9
-    disable: "{{ cis_ubuntu2404_rule_2_1_4 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_4_remove }}"
-  - title: SECTION2 | 2.1.5 | Ensure dnsmasq services are not in use
-    service:
-      - dnsmasq.service
-    apt:
-      - dnsmasq
+      - kea
     disable: "{{ cis_ubuntu2404_rule_2_1_5 }}"
     remove: "{{ cis_ubuntu2404_rule_2_1_5_remove }}"
-  - title: SECTION2 | 2.1.6 | Ensure ftp server services are not in use
-    service:
-      - vsftpd.service
-    apt:
-      - vsftpd
-    disable: "{{ cis_ubuntu2404_rule_2_1_6 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_6_remove }}"
-  - title: SECTION2 | 2.1.7 | Ensure ldap server services are not in use
-    service:
-      - slapd.service
-    apt:
-      - slapd
-    disable: "{{ cis_ubuntu2404_rule_2_1_7 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_7_remove }}"
-  - title: SECTION2 | 2.1.8 | Ensure message access server services are not in use
-    service:
-      - dovecot.socket
-      - dovecot.service
-    apt:
-      - dovecot-imapd
-      - dovecot-pop3d
-    disable: "{{ cis_ubuntu2404_rule_2_1_8 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_8_remove }}"
-  - title: SECTION2 | 2.1.9 | Ensure network file system services are not in use
-    service:
-      - nfs-server.service
-    apt:
-      - nfs-kernel-server
-    disable: "{{ cis_ubuntu2404_rule_2_1_9 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_9_remove }}"
-  - title: SECTION2 | 2.1.10 | Ensure nis server services are not in use
-    service:
-      - ypserv.service
-    apt:
-      - nis
-      - ypserv
-    disable: "{{ cis_ubuntu2404_rule_2_1_10 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_10_remove }}"
-  - title: SECTION2 | 2.1.11 | Ensure print server services are not in use
-    service:
-      - cups.socket
-      - cups.service
-    apt:
-      - cups
-    disable: "{{ cis_ubuntu2404_rule_2_1_11 and not cis_ubuntu2404_allow_cups }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_11_remove and not cis_ubuntu2404_allow_cups }}"
-  - title: SECTION2 | 2.1.12 | Ensure rpcbind services are not in use
-    service:
-      - rpcbind.socket
-      - rpcbind.service
-    apt:
-      - rpcbind
-    disable: "{{ cis_ubuntu2404_rule_2_1_12 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_12_remove }}"
-  - title: SECTION2 | 2.1.13 | Ensure rsync services are not in use
-    service:
-      - rsync.service
-    apt:
-      - rsync
-    disable: "{{ cis_ubuntu2404_rule_2_1_13 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_13_remove }}"
-  - title: SECTION2 | 2.1.14 | Ensure samba file server services are not in use
-    service:
-      - smbd.service
-    apt:
-      - samba
-    disable: "{{ cis_ubuntu2404_rule_2_1_14 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_14_remove }}"
-  - title: SECTION2 | 2.1.15 | Ensure snmp services are not in use
-    service:
-      - snmpd.service
-    apt:
-      - snmpd
-    disable: "{{ cis_ubuntu2404_rule_2_1_15 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_15_remove }}"
-  - title: SECTION2 | 2.1.16 | Ensure tftp server services are not in use
-    service:
-      - tftpd-hpa.service
-    apt:
-      - tftpd-hpa
-    disable: "{{ cis_ubuntu2404_rule_2_1_16 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_16_remove }}"
-  - title: SECTION2 | 2.1.17 | Ensure web proxy server services are not in use
-    service:
-      - squid.service
-    apt:
-      - squid
-    disable: "{{ cis_ubuntu2404_rule_2_1_17 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_17_remove }}"
-  - title: SECTION2 | 2.1.18 | Ensure web server services are not in use
+  - title: SECTION2 | 2.1.6 | Ensure web server services are not in use
     service:
       - apache2.socket
       - apache2.service
@@ -761,27 +757,139 @@ cis_ubuntu2404_2_1_rule_set:
     apt:
       - apache2
       - nginx
+    disable: "{{ cis_ubuntu2404_rule_2_1_6 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_6_remove }}"
+  - title: SECTION2 | 2.1.7 | Ensure dns server services are not in use
+    service:
+      - named.service
+      # - bind9.service
+    apt:
+      - bind9
+    disable: "{{ cis_ubuntu2404_rule_2_1_7 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_7_remove }}"
+  - title: SECTION2 | 2.1.8 | Ensure ftp server services are not in use
+    service:
+      - vsftpd.service
+    apt:
+      - vsftpd
+    disable: "{{ cis_ubuntu2404_rule_2_1_8 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_8_remove }}"
+  - title: SECTION2 | 2.1.9 | Ensure dnsmasq services are not in use
+    service:
+      - dnsmasq.service
+    apt:
+      - dnsmasq
+    disable: "{{ cis_ubuntu2404_rule_2_1_9 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_9_remove }}"
+  - title: SECTION2 | 2.1.10 | Ensure ldap server services are not in use
+    service:
+      - slapd.service
+    apt:
+      - slapd
+    disable: "{{ cis_ubuntu2404_rule_2_1_10 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_10_remove }}"
+  - title: SECTION2 | 2.1.11 | Ensure message access server services are not in use
+    service:
+      - dovecot.socket
+      - dovecot.service
+    apt:
+      - dovecot-imapd
+      - dovecot-pop3d
+    disable: "{{ cis_ubuntu2404_rule_2_1_11 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_11_remove }}"
+  - title: SECTION2 | 2.1.12 | Ensure network file system services are not in use
+    service:
+      - nfs-server.service
+    apt:
+      - nfs-kernel-server
+    disable: "{{ cis_ubuntu2404_rule_2_1_12 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_12_remove }}"
+  - title: SECTION2 | 2.1.13 | Ensure nis server services are not in use
+    service:
+      - ypserv.service
+    apt:
+      - nis
+      - ypserv
+    disable: "{{ cis_ubuntu2404_rule_2_1_13 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_13_remove }}"
+  - title: SECTION2 | 2.1.14 | Ensure print server services are not in use
+    service:
+      - cups.socket
+      - cups.service
+    apt:
+      - cups
+    disable: "{{ cis_ubuntu2404_rule_2_1_14 and not cis_ubuntu2404_allow_cups }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_14_remove and not cis_ubuntu2404_allow_cups }}"
+  - title: SECTION2 | 2.1.15 | Ensure rpcbind services are not in use
+    service:
+      - rpcbind.socket
+      - rpcbind.service
+    apt:
+      - rpcbind
+    disable: "{{ cis_ubuntu2404_rule_2_1_15 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_15_remove }}"
+  - title: SECTION2 | 2.1.16 | Ensure rsync services are not in use
+    service:
+      - rsync.service
+    apt:
+      - rsync
+    disable: "{{ cis_ubuntu2404_rule_2_1_16 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_16_remove }}"
+  - title: SECTION2 | 2.1.17 | Ensure samba file server services are not in use
+    service:
+      - smbd.service
+    apt:
+      - samba
+    disable: "{{ cis_ubuntu2404_rule_2_1_17 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_17_remove }}"
+  - title: SECTION2 | 2.1.18 | Ensure snmp services are not in use
+    service:
+      - snmpd.service
+    apt:
+      - snmpd
     disable: "{{ cis_ubuntu2404_rule_2_1_18 }}"
     remove: "{{ cis_ubuntu2404_rule_2_1_18_remove }}"
-  - title: SECTION2 | 2.1.19 | Ensure xinetd services are not in use
+  - title: SECTION2 | 2.1.19 | Ensure telnet server services are not in use
+    service:
+      - inetutils-inetd.service
+    apt:
+      - telnetd
+      - telnetd-ssl
+    disable: "{{ cis_ubuntu2404_rule_2_1_19 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_19_remove }}"
+  - title: SECTION2 | 2.1.20 | Ensure tftp server services are not in use
+    service:
+      - tftpd-hpa.service
+    apt:
+      - tftpd-hpa
+    disable: "{{ cis_ubuntu2404_rule_2_1_20 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_20_remove }}"
+  - title: SECTION2 | 2.1.21 | Ensure web proxy server services are not in use
+    service:
+      - squid.service
+    apt:
+      - squid
+    disable: "{{ cis_ubuntu2404_rule_2_1_21 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_21_remove }}"
+  - title: SECTION2 | 2.1.22 | Ensure xinetd services are not in use
     service:
       - xinetd.service
     apt:
       - xinetd
-    disable: "{{ cis_ubuntu2404_rule_2_1_19 }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_19_remove }}"
-  - title: SECTION2 | 2.1.20 | Ensure X window server services are not in use
+    disable: "{{ cis_ubuntu2404_rule_2_1_22 }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_22_remove }}"
+  - title: SECTION2 | 2.1.23 | Ensure X window server services are not in use
     apt:
       - xserver-common
       - xserver-xorg
       - xorg
       - x11*
-    disable: "{{ cis_ubuntu2404_rule_2_1_20 and not cis_ubuntu2404_allow_gdm_gui }}"
-    remove: "{{ cis_ubuntu2404_rule_2_1_20_remove and not cis_ubuntu2404_allow_gdm_gui }}"
+    disable: "{{ cis_ubuntu2404_rule_2_1_23 and not cis_ubuntu2404_allow_gdm_gui }}"
+    remove: "{{ cis_ubuntu2404_rule_2_1_23_remove and not cis_ubuntu2404_allow_gdm_gui }}"
 
 # SPECIAL multi similar CIS rules set for 2.2
 cis_ubuntu2404_2_2_rule_set:
-  - title: 2.2.1 | Ensure nis Client is not installed
+  - title: 2.2.1 | Ensure nis client is not installed
     apt:
       - nis
       - yp-tools
@@ -876,8 +984,6 @@ cis_ubuntu2404_section1_group_default: root
 cis_ubuntu2404_section1_mode_default: "0644"
 cis_ubuntu2404_section1_mode_boot_grub: "0400"
 cis_ubuntu2404_section1_mode_etc_issue_motd: "0444"
-cis_ubuntu2404_section1_mode_etc_grub_d: "0755"
-cis_ubuntu2404_section1_mode_etc_dconf_folder: "0755"
 
 # SECTION2
 cis_ubuntu2404_section2_owner_default: root

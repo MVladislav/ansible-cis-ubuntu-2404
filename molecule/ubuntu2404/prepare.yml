@@ -3,6 +3,12 @@
   hosts: all
   gather_facts: false
   tasks:
+    - name: "PREPARE | force apt to use IPv4 in the test container (no IPv6 route)"
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/99force-ipv4
+        content: 'Acquire::ForceIPv4 "true";'
+        mode: "0644"
+
     - name: "PREPARE | install essential packages for testing"
       ansible.builtin.apt:
         name:
@@ -64,3 +70,32 @@
           changed_when: false
           check_mode: false
           failed_when: false
+
+    - name: "PREPARE | 7.2.10 | ensure abc home exists for dot-file fixtures"
+      ansible.builtin.file:
+        path: /home/abc
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: "PREPARE | 7.2.10 | create dot-file access fixtures"
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: touch
+        owner: root
+        group: root
+        mode: "0777"
+      loop:
+        - /home/abc/.x
+        - /home/abc/.netrc
+      loop_control:
+        label: "{{ item }}"
+
+    - name: "PREPARE | 7.2.10 | create manual-review .rhosts fixture"
+      ansible.builtin.file:
+        path: /home/abc/.rhosts
+        state: touch
+        owner: root
+        group: root
+        mode: "0644"

@@ -3,46 +3,46 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION-X | SUB-TASK | Ensure services are not in use or purged | service rule info"
+- name: "SUB-TASK | Ensure services are not in use or purged | service rule info | {{ outer_item.title }}"
   ansible.builtin.debug:
     msg: "{{ outer_item.title }}"
 
-- name: "SECTION-X | SUB-TASK | Ensure services are not in use or purged | check if service available"
+- name: "SUB-TASK | Ensure services are not in use or purged | check if service available | {{ outer_item.title }}"
   ansible.builtin.shell: |
     set -o pipefail &&
     systemctl show {{ item }} | grep -E "LoadState|ActiveState" | cut -d = -f 2 | tr -d '\n'
   args:
     executable: "{{ cis_ubuntu2404_shell_executable }}"
   loop: "{{ outer_item.service | flatten(levels=1) }}"
-  register: service_status_check_loop_2_1
+  register: cis_ubuntu2404_service_status_check
   changed_when: false
   check_mode: false
   when:
     - outer_item.service is defined
     - outer_item.disable | bool
 
-- name: "SECTION-X | SUB-TASK | Ensure services are not in use or purged | disable and mask service"
+- name: "SUB-TASK | Ensure services are not in use or purged | disable and mask service | {{ outer_item.title }}"
   ansible.builtin.systemd_service:
     name: "{{ item }}"
-    daemon_reload: true
+    state: stopped
     enabled: false
     masked: true
-    state: stopped
+    daemon_reload: true
   loop: "{{ outer_item.service | flatten(levels=1) }}"
   when:
     - outer_item.service is defined
     - outer_item.disable | bool
-    - service_status_check_loop_2_1.results | selectattr('item', 'equalto', item) | map(attribute='stdout') | list | first in ('loadedactive','loadedinactive')
+    - cis_ubuntu2404_service_status_check.results | selectattr('item', 'equalto', item) | map(attribute='stdout') | list | first in ('loadedactive','loadedinactive')
 
-- name: "SECTION-X | SUB-TASK | Ensure services are not in use or purged | purge task"
+- name: "SUB-TASK | Ensure services are not in use or purged | purge task | {{ outer_item.title }}"
   when:
     - outer_item.apt is defined
     - outer_item.remove | bool
   block:
-    - name: "SECTION-X | SUB-TASK | Ensure services are not in use or purged | purge candidate info"
+    - name: "SUB-TASK | Ensure services are not in use or purged | purge candidate info | {{ outer_item.title }}"
       ansible.builtin.debug:
         msg: "Packages to be removed: {{ outer_item.apt }}"
-    - name: "SECTION-X | SUB-TASK | Ensure services are not in use or purged | purge service"
+    - name: "SUB-TASK | Ensure services are not in use or purged | purge service | {{ outer_item.title }}"
       ansible.builtin.apt:
         name: "{{ outer_item.apt }}"
         state: absent

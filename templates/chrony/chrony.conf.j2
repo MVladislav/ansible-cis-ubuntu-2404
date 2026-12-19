@@ -1,14 +1,8 @@
 {{ ansible_managed | comment }}
 
 # Welcome to the chrony configuration file. See chrony.conf(5) for details.
-# Ubuntu's NTP pool sources may also be installed in /etc/chrony/sources.d/.
-
-# Use time sources from DHCP. They could be unauthenticated NTP sources.
-# Comment this directive out if unauthenticated sources are not allowed.
-sourcedir /run/chrony-dhcp
-
-# Role-managed NTP sources are written to /etc/chrony/sources.d/.
-sourcedir /etc/chrony/sources.d
+# The role-owned directory contains only the configured site time sources.
+sourcedir /etc/chrony/sources.d/cis-ubuntu2404
 
 # NTP authentication key file.
 keyfile /etc/chrony/chrony.keys

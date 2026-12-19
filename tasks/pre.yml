@@ -56,6 +56,7 @@
     - pre
 
 # ------------------------------------------------------------------------------
+
 # systemctl show <SERVICE> | grep -E 'LoadState|ActiveState' | cut -d = -f 2 | tr -d '\n'
 # check, for disable and mask, with: <REGISTER>.stdout in ('loadedactive','loadedinactive')
 # check, for only disable, with    : <REGISTER>.stdout in ('loadedactive')
@@ -136,6 +137,34 @@
   tags:
     - pre
 
+- name: "PRE | 5.1.23 | check for 'ssh' client binary"
+  ansible.builtin.stat:
+    path: /usr/bin/ssh
+  register: cis_ubuntu2404_ssh_binary
+  tags:
+    - pre
+
+- name: "PRE | 5.1.23 | get supported KEX algorithms from OpenSSH"
+  ansible.builtin.command: /usr/bin/ssh -Q KexAlgorithms
+  register: cis_ubuntu2404_ssh_supported_kex
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when:
+    - cis_ubuntu2404_ssh_binary.stat.exists
+  tags:
+    - pre
+
+- name: "PRE | 5.1.23 | set effective KEX algorithms (only supported ones)"
+  ansible.builtin.set_fact:
+    cis_ubuntu2404_ssh_kex_algorithms_effective: >-
+      {{ (cis_ubuntu2404_ssh_kex_algorithms
+          | select('in', cis_ubuntu2404_ssh_supported_kex.stdout_lines) | list)
+         if (cis_ubuntu2404_ssh_supported_kex.stdout_lines | default([]) | length > 0)
+         else cis_ubuntu2404_ssh_kex_algorithms }}
+  tags:
+    - pre
+
 # ------------------------------------------------------------------------------
 
 - name: "PRE | 2.1.21, 6.3.1 | check if 'postfix' package is installed"
@@ -194,20 +223,20 @@
   tags:
     - pre
 
-- name: "PRE | 5.1.24 | validate ssh public key"
+- name: "PRE | 5.1.26 | validate ssh public key"
   ansible.builtin.assert:
     that:
-      - cis_ubuntu2404_rule_5_1_24_ssh_pub_key is string
-      - cis_ubuntu2404_rule_5_1_24_ssh_pub_key | length > 0
-      - cis_ubuntu2404_rule_5_1_24_ssh_pub_key != '<ADD_PUB_KEY>'
-      - cis_ubuntu2404_rule_5_1_24_ssh_user is string
-      - cis_ubuntu2404_rule_5_1_24_ssh_user | length > 0
-    fail_msg: Set a real SSH public key and user, or disable cis_ubuntu2404_rule_5_1_24.
+      - cis_ubuntu2404_rule_5_1_26_ssh_pub_key is string
+      - cis_ubuntu2404_rule_5_1_26_ssh_pub_key | length > 0
+      - cis_ubuntu2404_rule_5_1_26_ssh_pub_key != '<ADD_PUB_KEY>'
+      - cis_ubuntu2404_rule_5_1_26_ssh_user is string
+      - cis_ubuntu2404_rule_5_1_26_ssh_user | length > 0
+    fail_msg: Set a real SSH public key and user, or disable cis_ubuntu2404_rule_5_1_26.
   when:
     - cis_ubuntu2404_section5 | bool
-    - cis_ubuntu2404_rule_5_1_24
-    - cis_ubuntu2404_rule_5_1_24_ssh_pub_key is defined
-    - cis_ubuntu2404_rule_5_1_24_ssh_pub_key is not none
+    - cis_ubuntu2404_rule_5_1_26
+    - cis_ubuntu2404_rule_5_1_26_ssh_pub_key is defined
+    - cis_ubuntu2404_rule_5_1_26_ssh_pub_key is not none
   tags:
     - pre
 
@@ -226,7 +255,7 @@
   tags:
     - pre
 
-- name: "PRE | 6.1.3.6 | validate rsyslog remote target"
+- name: "PRE | 6.1.2.5 | validate rsyslog remote target"
   ansible.builtin.assert:
     that:
       - cis_ubuntu2404_set_rsyslog_remote_target is defined
@@ -236,7 +265,7 @@
     fail_msg: Set cis_ubuntu2404_set_rsyslog_remote_target when enabling rsyslog remote logging.
   when:
     - cis_ubuntu2404_section6 | bool
-    - cis_ubuntu2404_rule_6_1_3_6
+    - cis_ubuntu2404_rule_6_1_2_5
     - cis_ubuntu2404_set_rsyslog_remote | bool
     - cis_ubuntu2404_preferred_capturing_log_method == "rsyslog"
   tags:
@@ -249,5 +278,13 @@
     cis_ubuntu2404_default_interface: >-
       {{ (ansible_facts['default_ipv4'] | default({})).get('interface')
          or (ansible_facts['default_ipv6'] | default({})).get('interface') }}
+  tags:
+    - pre
+
+- name: "PRE | network | set default address fact (ipv4 preferred, fallback ipv6)"
+  ansible.builtin.set_fact:
+    cis_ubuntu2404_default_ip_address: >-
+      {{ (ansible_facts['default_ipv4'] | default({})).get('address')
+         or (ansible_facts['default_ipv6'] | default({})).get('address', '') }}
   tags:
     - pre

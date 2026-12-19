@@ -1,2 +1,4 @@
--a always,exit -F arch=b64 -S rename,unlink,unlinkat,renameat -F auid>={{ cis_ubuntu2404_audit_uid_min }} -F auid!=unset -F key=delete
--a always,exit -F arch=b32 -S rename,unlink,unlinkat,renameat -F auid>={{ cis_ubuntu2404_audit_uid_min }} -F auid!=unset -F key=delete
+{{ ansible_managed | comment }}
+
+-w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
