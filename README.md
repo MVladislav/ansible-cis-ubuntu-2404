@@ -112,6 +112,9 @@ cis_ubuntu2404_rule_5_1_26_ssh_user: "{{ ansible_user }}"
 # 'true' by default.
 cis_ubuntu2404_rule_6_2_4_0: true
 
+# Create the GDM and local dconf directories used by the GDM controls
+cis_ubuntu2404_rule_1_7_0: true
+
 # Fix dconf system databases permissions
 cis_ubuntu2404_rule_1_7_11: true
 

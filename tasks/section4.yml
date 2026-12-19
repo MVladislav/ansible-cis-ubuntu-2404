@@ -85,18 +85,18 @@
     - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | enable service"
       ansible.builtin.systemd_service:
         name: ufw.service
-        daemon_reload: true
+        state: started
         enabled: true
         masked: false
-        state: started
+        daemon_reload: true
     - name: "SECTION4 | 4.1.2 | Ensure ufw service is configured | enable ufw"
       community.general.ufw:
         state: enabled
 
 - name: "SECTION4 | 4.1.3 | Ensure ufw incoming default is configured"
   community.general.ufw:
-    policy: deny
     direction: incoming
+    policy: deny
     log: true
   when:
     - cis_ubuntu2404_rule_4_1_3
@@ -128,14 +128,14 @@
         - cis_ubuntu2404_firewall_ufw_outgoing_policy in ['deny', 'reject']
     - name: "SECTION4 | 4.1.4 | Ensure ufw outgoing default is configured | set default policy"
       community.general.ufw:
-        policy: "{{ cis_ubuntu2404_firewall_ufw_outgoing_policy }}"
         direction: outgoing
+        policy: "{{ cis_ubuntu2404_firewall_ufw_outgoing_policy }}"
         log: true
 
 - name: "SECTION4 | 4.1.5 | Ensure ufw routed default is configured"
   community.general.ufw:
-    policy: deny
     direction: routed
+    policy: deny
     route: true
     log: true
   when:
@@ -185,12 +185,12 @@
   block:
     - name: "SECTION4 | 4.3.3 | EXTENDED | Ensure iptables are flushed with nftables | ipv4"
       ansible.builtin.iptables:
-        flush: true
         ip_version: ipv4
+        flush: true
     - name: "SECTION4 | 4.3.3 | EXTENDED | Ensure iptables are flushed with nftables | ipv6"
       ansible.builtin.iptables:
-        flush: true
         ip_version: ipv6
+        flush: true
 
 - name: "SECTION4 | 4.3.4 | EXTENDED | Ensure a nftables table exists"
   ansible.builtin.command: >
@@ -299,10 +299,10 @@
 - name: "SECTION4 | 4.3.9 | EXTENDED | Ensure nftables service is enabled"
   ansible.builtin.systemd_service:
     name: nftables
-    daemon_reload: true
+    state: started
     enabled: true
     masked: false
-    state: started
+    daemon_reload: true
   when:
     - cis_ubuntu2404_rule_4_3_9
     - cis_ubuntu2404_firewall == "nftables"
@@ -382,18 +382,18 @@
     - name: "SECTION4 | 4.4.2.2 | EXTENDED | Ensure iptables loopback traffic is configured | ingress lo allow"
       ansible.builtin.iptables:
         chain: INPUT
-        in_interface: lo
         jump: ACCEPT
+        in_interface: lo
     - name: "SECTION4 | 4.4.2.2 | EXTENDED | Ensure iptables loopback traffic is configured | egress lo allow"
       ansible.builtin.iptables:
         chain: OUTPUT
-        out_interface: lo
         jump: ACCEPT
+        out_interface: lo
     - name: "SECTION4 | 4.4.2.2 | EXTENDED | Ensure iptables loopback traffic is configured | ingress 127.0.0.0/8 deny"
       ansible.builtin.iptables:
         chain: INPUT
-        source: 127.0.0.0/8
         jump: DROP
+        source: 127.0.0.0/8
 
 - name: "SECTION4 | 4.4.2.3 | EXTENDED | Ensure iptables outbound and established connections are configured"
   notify: Save iptables ipv4
@@ -409,8 +409,8 @@
       ansible.builtin.iptables:
         chain: OUTPUT
         protocol: "{{ item }}"
-        ctstate: NEW,ESTABLISHED
         jump: ACCEPT
+        ctstate: NEW,ESTABLISHED
       with_items:
         - tcp
         - udp
@@ -419,8 +419,8 @@
       ansible.builtin.iptables:
         chain: INPUT
         protocol: "{{ item }}"
-        ctstate: ESTABLISHED
         jump: ACCEPT
+        ctstate: ESTABLISHED
       with_items:
         - tcp
         - udp
@@ -440,9 +440,9 @@
       ansible.builtin.iptables:
         chain: INPUT
         protocol: tcp
-        destination_port: 22
-        ctstate: NEW
         jump: ACCEPT
+        ctstate: NEW
+        destination_port: 22
 
 # ------------------------------------------------------------------------------
 
@@ -459,20 +459,20 @@
     - name: "SECTION4 | 4.4.3.2 | EXTENDED | Ensure ip6tables loopback traffic is configured | ingress lo allow"
       ansible.builtin.iptables:
         chain: INPUT
-        in_interface: lo
         jump: ACCEPT
+        in_interface: lo
         ip_version: ipv6
     - name: "SECTION4 | 4.4.3.2 | EXTENDED | Ensure ip6tables loopback traffic is configured | egress lo allow"
       ansible.builtin.iptables:
         chain: OUTPUT
-        out_interface: lo
         jump: ACCEPT
+        out_interface: lo
         ip_version: ipv6
     - name: "SECTION4 | 4.4.3.2 | EXTENDED | Ensure ip6tables loopback traffic is configured | ingress ::1 deny"
       ansible.builtin.iptables:
         chain: INPUT
-        source: ::1
         jump: DROP
+        source: ::1
         ip_version: ipv6
 
 - name: "SECTION4 | 4.4.3.3 | EXTENDED | Ensure ip6tables outbound and established connections are configured"
@@ -489,8 +489,8 @@
       ansible.builtin.iptables:
         chain: OUTPUT
         protocol: "{{ item }}"
-        ctstate: NEW,ESTABLISHED
         jump: ACCEPT
+        ctstate: NEW,ESTABLISHED
         ip_version: ipv6
       with_items:
         - tcp
@@ -500,8 +500,8 @@
       ansible.builtin.iptables:
         chain: INPUT
         protocol: "{{ item }}"
-        ctstate: ESTABLISHED
         jump: ACCEPT
+        ctstate: ESTABLISHED
         ip_version: ipv6
       with_items:
         - tcp
@@ -522,10 +522,10 @@
       ansible.builtin.iptables:
         chain: INPUT
         protocol: tcp
-        destination_port: 22
-        ctstate: NEW
         jump: ACCEPT
+        ctstate: NEW
         ip_version: ipv6
+        destination_port: 22
 
 # ------------------------------------------------------------------------------
 

@@ -54,10 +54,10 @@
 - name: >
     SECTION1 | 1.1.1.11 | Ensure unused filesystems kernel modules are not available | setting module and deny listing for {{ cis_ubuntu2404_fs_module_file }}
   ansible.builtin.lineinfile:
-    dest: /etc/modprobe.d/cis.conf
+    path: /etc/modprobe.d/cis.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    state: present
     create: true
     owner: "{{ cis_ubuntu2404_section1_owner_default }}"
     group: "{{ cis_ubuntu2404_section1_group_default }}"

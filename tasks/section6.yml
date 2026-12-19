@@ -6,10 +6,10 @@
 - name: "SECTION6 | 6.1.1.1.1 | Ensure journald service is active"
   ansible.builtin.systemd_service:
     name: systemd-journald.service
-    daemon_reload: true
+    state: started
     enabled: true
     masked: false
-    state: started
+    daemon_reload: true
   when:
     - cis_ubuntu2404_rule_6_1_1_1_1
   tags:
@@ -38,10 +38,10 @@
     - name: "SECTION6 | 6.1.1.1.2 | Ensure systemd-journal-remote service is not in use | disable services"
       ansible.builtin.systemd_service:
         name: "{{ item }}"
-        daemon_reload: true
+        state: stopped
         enabled: false
         masked: true
-        state: stopped
+        daemon_reload: true
       with_items:
         - systemd-journal-remote.socket
         - systemd-journal-remote.service
@@ -52,15 +52,15 @@
 
 - name: "SECTION6 | 6.1.1.1.3 | Ensure journald is configured to send logs to rsyslog"
   ansible.builtin.lineinfile:
-    dest: /etc/systemd/journald.conf
+    path: /etc/systemd/journald.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    insertafter: "{{ item.insertafter }}"
-    state: present
     create: true
     owner: root
     group: root
     mode: "0640"
+    insertafter: "{{ item.insertafter }}"
   with_items:
     - reg: "\\[Journal\\]"
       line: "[Journal]"
@@ -112,8 +112,8 @@
       check_mode: false
     - name: "SECTION6 | 6.1.1.1.4 | Ensure journald log file access is configured | write new '/etc/tmpfiles.d/systemd.conf'"
       ansible.builtin.copy:
-        dest: /etc/tmpfiles.d/systemd.conf
         content: "{{ tmpfiles_rendered.stdout | default('') ~ '\n' }}"
+        dest: /etc/tmpfiles.d/systemd.conf
         owner: root
         group: root
         mode: "0640"
@@ -129,15 +129,15 @@
 
 - name: "SECTION6 | 6.1.1.1.5 | Ensure journald log file rotation is configured"
   ansible.builtin.lineinfile:
-    dest: /etc/systemd/journald.conf
+    path: /etc/systemd/journald.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    insertafter: "{{ item.insertafter }}"
-    state: present
     create: true
     owner: root
     group: root
     mode: "0640"
+    insertafter: "{{ item.insertafter }}"
   with_items:
     - reg: "\\[Journal\\]"
       line: "[Journal]"
@@ -169,15 +169,15 @@
 
 - name: "SECTION6 | 6.1.1.1.6 | Ensure journald Storage is configured"
   ansible.builtin.lineinfile:
-    dest: /etc/systemd/journald.conf
+    path: /etc/systemd/journald.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    insertafter: "{{ item.insertafter }}"
-    state: present
     create: true
     owner: root
     group: root
     mode: "0640"
+    insertafter: "{{ item.insertafter }}"
   with_items:
     - reg: "\\[Journal\\]"
       line: "[Journal]"
@@ -197,15 +197,15 @@
 
 - name: "SECTION6 | 6.1.1.1.7 | Ensure journald Compress is configured"
   ansible.builtin.lineinfile:
-    dest: /etc/systemd/journald.conf
+    path: /etc/systemd/journald.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    insertafter: "{{ item.insertafter }}"
-    state: present
     create: true
     owner: root
     group: root
     mode: "0640"
+    insertafter: "{{ item.insertafter }}"
   with_items:
     - reg: "\\[Journal\\]"
       line: "[Journal]"
@@ -235,7 +235,7 @@
     - workstation_l1
 
 - name: "SECTION6 | 6.1.2.2 | Ensure rsyslog service is enabled and active"
-  ansible.builtin.systemd:
+  ansible.builtin.systemd_service:
     name: rsyslog
     daemon_reload: true
     enabled: true
@@ -251,10 +251,10 @@
 
 - name: "SECTION6 | 6.1.2.3 | Ensure rsyslog log file creation mode is configured"
   ansible.builtin.lineinfile:
-    dest: /etc/rsyslog.conf
+    path: /etc/rsyslog.conf
+    state: present
     regexp: "{{ cis_ubuntu2404_regex_base_search }}\\$FileCreateMode"
     line: "$FileCreateMode 0640"
-    state: present
     create: true
     owner: root
     group: root
@@ -313,10 +313,10 @@
 
 - name: "SECTION6 | 6.1.2.6 | Ensure rsyslog is not configured to receive logs from a remote client"
   ansible.builtin.lineinfile:
-    dest: /etc/rsyslog.conf
+    path: /etc/rsyslog.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    state: present
     create: true
     owner: root
     group: root
@@ -423,10 +423,10 @@
 
 - name: "SECTION6 | 6.1.4.2 | EXTENDED | Ensure systemd-journal-upload authentication is configured"
   ansible.builtin.lineinfile:
-    dest: /etc/systemd/journal-upload.conf
+    path: /etc/systemd/journal-upload.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    state: present
     create: true
     owner: root
     group: root
@@ -463,9 +463,9 @@
 - name: "SECTION6 | 6.1.4.3 | EXTENDED | Ensure systemd-journal-upload is enabled and active"
   ansible.builtin.systemd_service:
     name: systemd-journal-upload.service
+    state: started
     enabled: true
     masked: false
-    state: started
   when:
     - cis_ubuntu2404_rule_6_1_4_3
     - cis_ubuntu2404_set_journal_upload | bool
@@ -490,8 +490,8 @@
     - name: "SECTION6 | 6.1.4.4 | EXTENDED | Ensure only one logging system is in use | stop rsyslog when journald is selected"
       ansible.builtin.systemd_service:
         name: rsyslog.service
-        enabled: false
         state: stopped
+        enabled: false
       when:
         - cis_ubuntu2404_preferred_capturing_log_method == "journald"
         - "'rsyslog.service' in ansible_facts.services"
@@ -533,10 +533,10 @@
 - name: "SECTION6 | 6.2.1.2 | Ensure auditd service is enabled and active"
   ansible.builtin.systemd_service:
     name: auditd
-    daemon_reload: true
+    state: started
     enabled: true
     masked: false
-    state: started
+    daemon_reload: true
   when:
     - cis_ubuntu2404_rule_6_2_1_2
     - ansible_facts['virtualization_type'] != "docker"
@@ -591,10 +591,10 @@
 
 - name: "SECTION6 | 6.2.2.1 | Ensure audit log storage size is configured"
   ansible.builtin.lineinfile:
-    dest: /etc/audit/auditd.conf
+    path: /etc/audit/auditd.conf
+    state: present
     regexp: "{{ cis_ubuntu2404_regex_base_search }}max_log_file{{ cis_ubuntu2404_regex_base_search_equals }}"
     line: "max_log_file = {{ cis_ubuntu2404_audit_max_log_file }}"
-    state: present
     create: true
     owner: root
     group: root
@@ -609,10 +609,10 @@
 
 - name: "SECTION6 | 6.2.2.2 | Ensure audit logs are not automatically deleted"
   ansible.builtin.lineinfile:
-    dest: /etc/audit/auditd.conf
+    path: /etc/audit/auditd.conf
+    state: present
     regexp: "{{ cis_ubuntu2404_regex_base_search }}max_log_file_action{{ cis_ubuntu2404_regex_base_search_equals }}"
     line: "max_log_file_action = {{ cis_ubuntu2404_audit_max_log_file_action }}"
-    state: present
     create: true
     owner: root
     group: root
@@ -627,10 +627,10 @@
 
 - name: "SECTION6 | 6.2.2.3 | Ensure system is disabled when audit logs are full"
   ansible.builtin.lineinfile:
-    dest: /etc/audit/auditd.conf
+    path: /etc/audit/auditd.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    state: present
     create: true
     owner: root
     group: root
@@ -650,10 +650,10 @@
 
 - name: "SECTION6 | 6.2.2.4 | Ensure system warns when audit logs are low on space"
   ansible.builtin.lineinfile:
-    dest: /etc/audit/auditd.conf
+    path: /etc/audit/auditd.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    state: present
     create: true
     owner: root
     group: root
@@ -1150,10 +1150,10 @@
 
 - name: "SECTION6 | 6.2.4.0 | EXTENDED | Ensure audit log_file is configured"
   ansible.builtin.lineinfile:
-    dest: /etc/audit/auditd.conf
+    path: /etc/audit/auditd.conf
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    state: present
     create: true
     owner: root
     group: root
@@ -1217,10 +1217,10 @@
   block:
     - name: "SECTION6 | 6.2.4.4 | Ensure audit log files group owner is configured | auditd.conf log_group"
       ansible.builtin.lineinfile:
-        dest: /etc/audit/auditd.conf
+        path: /etc/audit/auditd.conf
+        state: present
         regexp: "{{ cis_ubuntu2404_regex_base_search }}log_group{{ cis_ubuntu2404_regex_base_search_equals }}"
         line: "log_group = {{ cis_ubuntu2404_audit_log_group }}"
-        state: present
         create: true
         owner: root
         group: root
@@ -1228,8 +1228,8 @@
     - name: "SECTION6 | 6.2.4.4 | Ensure audit log files group owner is configured | set folder group"
       ansible.builtin.file:
         path: "{{ cis_ubuntu2404_audit_log_path }}"
-        group: "{{ cis_ubuntu2404_audit_log_group }}"
         state: directory
+        group: "{{ cis_ubuntu2404_audit_log_group }}"
         mode: "0750"
     - name: "SECTION6 | 6.2.4.4 | Ensure audit log files group owner is configured | set files group"
       ansible.builtin.shell: |
@@ -1252,9 +1252,9 @@
     - name: "SECTION6 | 6.2.4.5 | Ensure audit configuration files mode is configured | find *.conf"
       ansible.builtin.find:
         paths: /etc/audit/
-        file_type: file
         patterns: "*.conf"
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_audit_files_conf
     - name: "SECTION6 | 6.2.4.5 | Ensure audit configuration files mode is configured | update *.conf"
       ansible.builtin.file:
@@ -1266,9 +1266,9 @@
     - name: "SECTION6 | 6.2.4.5 | Ensure audit configuration files mode is configured | find *.rules"
       ansible.builtin.find:
         paths: /etc/audit/
-        file_type: file
         patterns: "*.rules"
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_audit_files_rules
     - name: "SECTION6 | 6.2.4.5 | Ensure audit configuration files mode is configured | update *.rules"
       ansible.builtin.file:
@@ -1289,9 +1289,9 @@
     - name: "SECTION6 | 6.2.4.6 | Ensure audit configuration files owner is configured | find *.conf"
       ansible.builtin.find:
         paths: /etc/audit/
-        file_type: file
         patterns: "*.conf"
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_audit_files_conf
     - name: "SECTION6 | 6.2.4.6 | Ensure audit configuration files owner is configured | update *.conf"
       ansible.builtin.file:
@@ -1303,9 +1303,9 @@
     - name: "SECTION6 | 6.2.4.6 | Ensure audit configuration files owner is configured | find *.rules"
       ansible.builtin.find:
         paths: /etc/audit/
-        file_type: file
         patterns: "*.rules"
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_audit_files_rules
     - name: "SECTION6 | 6.2.4.6 | Ensure audit configuration files owner is configured | update *.rules"
       ansible.builtin.file:
@@ -1326,9 +1326,9 @@
     - name: "SECTION6 | 6.2.4.7 | Ensure audit configuration files group owner is configured | find *.conf"
       ansible.builtin.find:
         paths: /etc/audit/
-        file_type: file
         patterns: "*.conf"
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_audit_files_conf
     - name: "SECTION6 | 6.2.4.7 | Ensure audit configuration files group owner is configured | update *.conf"
       ansible.builtin.file:
@@ -1340,9 +1340,9 @@
     - name: "SECTION6 | 6.2.4.7 | Ensure audit configuration files group owner is configured | find *.rules"
       ansible.builtin.find:
         paths: /etc/audit/
-        file_type: file
         patterns: "*.rules"
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_audit_files_rules
     - name: "SECTION6 | 6.2.4.7 | Ensure audit configuration files group owner is configured | update *.rules"
       ansible.builtin.file:
@@ -1437,10 +1437,10 @@
 - name: "SECTION6 | 6.3.2 | Ensure filesystem integrity is regularly checked"
   ansible.builtin.systemd_service:
     name: dailyaidecheck.timer
-    daemon_reload: true
+    state: started
     enabled: true
     masked: false
-    state: started
+    daemon_reload: true
   when:
     - cis_ubuntu2404_install_aide | bool
     - cis_ubuntu2404_config_aide | bool
@@ -1453,10 +1453,10 @@
 
 - name: "SECTION6 | 6.3.3 | Ensure cryptographic mechanisms are used to protect the integrity of audit tools"
   ansible.builtin.lineinfile:
-    dest: "{{ cis_ubuntu2404_aide_conf_file }}"
+    path: "{{ cis_ubuntu2404_aide_conf_file }}"
+    state: present
     regexp: "{{ item.reg }}"
     line: "{{ item.line }}"
-    state: present
     create: true
     owner: root
     group: root
@@ -1497,8 +1497,8 @@
     - name: "SECTION6 | 6.1.3.1 | Ensure access to all logfiles has been configured | find all files under '/var/log/'"
       ansible.builtin.find:
         paths: /var/log/
-        file_type: file
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_logfiles
     - name: "SECTION6 | 6.1.3.1 | Ensure access to all logfiles has been configured | set logfile access"
       ansible.builtin.file:

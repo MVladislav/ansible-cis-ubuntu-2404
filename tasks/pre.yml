@@ -148,8 +148,8 @@
   ansible.builtin.command: /usr/bin/ssh -Q KexAlgorithms
   register: cis_ubuntu2404_ssh_supported_kex
   changed_when: false
-  check_mode: false
   failed_when: false
+  check_mode: false
   when:
     - cis_ubuntu2404_ssh_binary.stat.exists
   tags:

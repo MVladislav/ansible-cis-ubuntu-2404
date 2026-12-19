@@ -95,6 +95,7 @@ cis_ubuntu2404_rule_1_6_7: true
 cis_ubuntu2404_rule_1_6_8: true
 cis_ubuntu2404_rule_1_6_9: true
 cis_ubuntu2404_rule_1_6_10: true
+cis_ubuntu2404_rule_1_7_0: true # NOTE: EXTENDED - depends also on 'cis_ubuntu2404_allow_gdm_gui'
 cis_ubuntu2404_rule_1_7_1: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
 cis_ubuntu2404_rule_1_7_2: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
 cis_ubuntu2404_rule_1_7_3: true # NOTE: depends also on 'cis_ubuntu2404_allow_gdm_gui'
@@ -983,8 +984,6 @@ cis_ubuntu2404_section1_group_default: root
 cis_ubuntu2404_section1_mode_default: "0644"
 cis_ubuntu2404_section1_mode_boot_grub: "0400"
 cis_ubuntu2404_section1_mode_etc_issue_motd: "0444"
-cis_ubuntu2404_section1_mode_etc_grub_d: "0755"
-cis_ubuntu2404_section1_mode_etc_dconf_folder: "0755"
 
 # SECTION2
 cis_ubuntu2404_section2_owner_default: root

@@ -49,8 +49,8 @@
       ansible.builtin.find:
         paths: "/lib/modules/{{ ansible_facts['kernel'] }}/kernel/drivers/net/wireless"
         patterns: "*.ko"
-        file_type: file
         recurse: true
+        file_type: file
       register: cis_ubuntu2404_wireless_find
       changed_when: false
 
@@ -65,10 +65,10 @@
 
     - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are not available | ensure 'install <module> /bin/false' exists"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis-wireless.conf
+        path: /etc/modprobe.d/cis-wireless.conf
+        state: present
         regexp: "{{ cis_ubuntu2404_regex_base_search }}install {{ item }}(\\s|$)"
         line: "install {{ item }} /bin/false"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section1_owner_default }}"
         group: "{{ cis_ubuntu2404_section1_group_default }}"
@@ -82,10 +82,10 @@
 
     - name: "SECTION3 | 3.1.2 | Ensure wireless interfaces are not available | ensure 'blacklist <module>' exists"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis-wireless.conf
+        path: /etc/modprobe.d/cis-wireless.conf
+        state: present
         regexp: "{{ cis_ubuntu2404_regex_base_search }}blacklist {{ item }}$"
         line: "blacklist {{ item }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section1_owner_default }}"
         group: "{{ cis_ubuntu2404_section1_group_default }}"
@@ -135,10 +135,10 @@
   block:
     - name: "SECTION3 | 3.1.4 | EXTENDED | Prefer IPv4 name resolution when IPv6 is disabled | set IPv4 precedence"
       ansible.builtin.lineinfile:
-        dest: /etc/gai.conf
+        path: /etc/gai.conf
+        state: present
         regexp: '^precedence\s+::ffff:0:0/96.*$'
         line: "precedence ::ffff:0:0/96  100"
-        state: present
         create: true
         owner: root
         group: root
@@ -146,9 +146,9 @@
       when: not cis_ubuntu2404_required_ipv6
     - name: "SECTION3 | 3.1.4 | EXTENDED | Prefer IPv4 name resolution when IPv6 is disabled | remove IPv4 precedence"
       ansible.builtin.lineinfile:
-        dest: /etc/gai.conf
-        regexp: '^precedence\s+::ffff:0:0/96.*$'
+        path: /etc/gai.conf
         state: absent
+        regexp: '^precedence\s+::ffff:0:0/96.*$'
         owner: root
         group: root
         mode: "0644"
@@ -166,10 +166,10 @@
   block:
     - name: "SECTION3 | 3.2.1 | Ensure atm kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"
@@ -195,10 +195,10 @@
   block:
     - name: "SECTION3 | 3.2.2 | Ensure can kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"
@@ -224,10 +224,10 @@
   block:
     - name: "SECTION3 | 3.2.3 | Ensure dccp kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"
@@ -253,10 +253,10 @@
   block:
     - name: "SECTION3 | 3.2.4 | Ensure rds kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"
@@ -282,10 +282,10 @@
   block:
     - name: "SECTION3 | 3.2.5 | Ensure sctp kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"
@@ -311,10 +311,10 @@
   block:
     - name: "SECTION3 | 3.2.6 | Ensure tipc kernel module is not available | setting module and deny listing"
       ansible.builtin.lineinfile:
-        dest: /etc/modprobe.d/cis.conf
+        path: /etc/modprobe.d/cis.conf
+        state: present
         regexp: "{{ item.reg }}"
         line: "{{ item.line }}"
-        state: present
         create: true
         owner: "{{ cis_ubuntu2404_section3_owner_default }}"
         group: "{{ cis_ubuntu2404_section3_group_default }}"

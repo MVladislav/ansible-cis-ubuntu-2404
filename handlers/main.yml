@@ -7,10 +7,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: tmp.mount
-    daemon_reload: true
+    state: reloaded
     enabled: true
     masked: false
-    state: reloaded
+    daemon_reload: true
   listen: Systemd restart and enable tmp.mount
 
 # ------------------------------------------------------------------------------
@@ -19,10 +19,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: apparmor.service
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart apparmor
   when: ansible_facts['virtualization_type'] != "docker"
 
@@ -30,10 +30,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: systemd-coredump.socket
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart systemd-coredump
   when: service_status_coredump.stdout in ('loadedactive','loadedinactive', 'maskedinactive')
 
@@ -56,10 +56,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: postfix
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart postfix
   when: package_installed_postfix.rc == 0
 
@@ -67,10 +67,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: systemd-timesyncd
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart systemd-timesyncd
   when:
     - cis_ubuntu2404_time_synchronization_service == "systemd-timesyncd"
@@ -79,10 +79,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: chrony
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart chrony
   when:
     - cis_ubuntu2404_time_synchronization_service == "chrony"
@@ -93,10 +93,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: systemd-journald
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart systemd-journald
   when: ansible_facts['virtualization_type'] != "docker"
 
@@ -104,10 +104,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: rsyslog
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart rsyslog
   when:
     - ansible_facts['virtualization_type'] != "docker"
@@ -117,10 +117,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: systemd-journal-upload
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart systemd-journal-upload
   when:
     - ansible_facts['virtualization_type'] != "docker"
@@ -133,10 +133,10 @@
   become: true
   ansible.builtin.systemd_service:
     name: auditd
-    daemon_reload: true
+    state: restarted
     enabled: true
     masked: false
-    state: restarted
+    daemon_reload: true
   listen: Restart auditd
   when: ansible_facts['virtualization_type'] != "docker"
 

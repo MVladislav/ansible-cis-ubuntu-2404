@@ -24,10 +24,10 @@
 - name: "SUB-TASK | Ensure services are not in use or purged | disable and mask service | {{ outer_item.title }}"
   ansible.builtin.systemd_service:
     name: "{{ item }}"
-    daemon_reload: true
+    state: stopped
     enabled: false
     masked: true
-    state: stopped
+    daemon_reload: true
   loop: "{{ outer_item.service | flatten(levels=1) }}"
   when:
     - outer_item.service is defined
