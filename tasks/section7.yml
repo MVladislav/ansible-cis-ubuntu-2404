@@ -122,17 +122,33 @@
     - workstation_l1
 
 - name: "SECTION7 | 7.1.10 | Ensure access to /etc/security/opasswd is configured"
-  ansible.builtin.file:
-    dest: /etc/security/opasswd
-    owner: root
-    group: root
-    mode: "0600"
   when:
     - cis_ubuntu2404_rule_7_1_10
   tags:
     - rule_7_1
     - server_l1
     - workstation_l1
+  block:
+    - name: "SECTION7 | 7.1.10 | Ensure access to /etc/security/opasswd is configured | stat opasswd files"
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/security/opasswd
+        - /etc/security/opasswd.old
+      register: cis_ubuntu2404_opasswd_files
+      loop_control:
+        label: "{{ item }}"
+    - name: "SECTION7 | 7.1.10 | Ensure access to /etc/security/opasswd is configured | set access"
+      ansible.builtin.file:
+        path: "{{ item.stat.path }}"
+        owner: root
+        group: root
+        mode: "0600"
+      loop: "{{ cis_ubuntu2404_opasswd_files.results }}"
+      loop_control:
+        label: "{{ item.stat.path }}"
+      when:
+        - item.stat.exists
 
 - name: "SECTION7 | 7.1.11 | Ensure world writable files and directories are secured"
   when:
@@ -583,17 +599,17 @@
         label: "{{ item.1 }}"
       when:
         - item.0.item.split()[1] is match('^/.+')
-        - (item.1 | basename) not in ['.forward', '.rhost']
-    - name: "SECTION7 | 7.2.10 | Ensure local interactive user dot files access is configured | report .forward and .rhost files"
+        - (item.1 | basename) not in ['.forward', '.rhosts']
+    - name: "SECTION7 | 7.2.10 | Ensure local interactive user dot files access is configured | report .forward and .rhosts files"
       ansible.builtin.debug:
         msg: |
           {{ cis_ubuntu2404_print_info_prefix }}
-          Review and remove these .forward and .rhost files manually:
+          Review and remove these .forward and .rhosts files manually:
           {{ cis_ubuntu2404_local_interactive_user_dot_files_found.results | default([])
              | selectattr('stdout_lines', 'defined')
              | map(attribute='stdout_lines')
              | flatten
-             | select('match', '^.*\\.(forward|rhost)$')
+             | select('match', '^.*\\.(forward|rhosts)$')
              | list
              | join(cis_ubuntu2404_print_info_join_by) }}
           {{ cis_ubuntu2404_print_info_suffix }}
@@ -603,6 +619,6 @@
           | selectattr('stdout_lines', 'defined')
           | map(attribute='stdout_lines')
           | flatten
-          | select('match', '^.*\\.(forward|rhost)$')
+          | select('match', '^.*\\.(forward|rhosts)$')
           | list
           | length > 0

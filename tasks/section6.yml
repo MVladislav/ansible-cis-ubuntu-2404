@@ -407,8 +407,6 @@
 
 # ------------------------------------------------------------------------------
 
-# ------------------------------------------------------------------------------
-
 - name: "SECTION6 | 6.1.4.1 | EXTENDED | Ensure systemd-journal-remote is installed"
   ansible.builtin.apt:
     name: systemd-journal-remote

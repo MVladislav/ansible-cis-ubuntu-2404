@@ -79,7 +79,6 @@
         group: root
         mode: "0755"
 
-    # Keep .rhost non-world-writable so the 7.1.11 fixture does not change it.
     - name: "PREPARE | 7.2.10 | create dot-file access fixtures"
       ansible.builtin.file:
         path: "{{ item }}"
@@ -93,9 +92,9 @@
       loop_control:
         label: "{{ item }}"
 
-    - name: "PREPARE | 7.2.10 | create manual-review .rhost fixture"
+    - name: "PREPARE | 7.2.10 | create manual-review .rhosts fixture"
       ansible.builtin.file:
-        path: /home/abc/.rhost
+        path: /home/abc/.rhosts
         state: touch
         owner: root
         group: root

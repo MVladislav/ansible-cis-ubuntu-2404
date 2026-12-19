@@ -469,7 +469,7 @@
         - path: /home/abc/.netrc
           mode: "0600"
           owner: abc
-        - path: /home/abc/.rhost
+        - path: /home/abc/.rhosts
           mode: "0644"
           owner: root
       register: cis_verify_dotfiles

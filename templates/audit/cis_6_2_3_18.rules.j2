@@ -1,3 +1,5 @@
+{{ ansible_managed | comment }}
+
 -a always,exit -F arch=b64 -S chmod,fchmod,fchmodat -F auid>={{ cis_ubuntu2404_audit_uid_min }} -F auid!=unset -F key=perm_mod
 -a always,exit -F arch=b64 -S chown,fchown,lchown,fchownat -F auid>={{ cis_ubuntu2404_audit_uid_min }} -F auid!=unset -F key=perm_mod
 -a always,exit -F arch=b32 -S chmod,fchmod,fchmodat -F auid>={{ cis_ubuntu2404_audit_uid_min }} -F auid!=unset -F key=perm_mod

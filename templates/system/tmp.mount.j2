@@ -1,3 +1,5 @@
+{{ ansible_managed | comment }}
+
 {% set cis_tmp_mount_options = ['defaults', 'rw', 'relatime', 'size={}'.format(cis_ubuntu2404_rule_1_1_2_1_tmp_size)] %}
 {% if cis_ubuntu2404_rule_1_1_2_1_2 %}{% set _ = cis_tmp_mount_options.append('nodev') %}{% endif %}
 {% if cis_ubuntu2404_rule_1_1_2_1_3 %}{% set _ = cis_tmp_mount_options.append('nosuid') %}{% endif %}

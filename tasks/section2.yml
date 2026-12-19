@@ -3,7 +3,7 @@
 
 # ------------------------------------------------------------------------------
 
-- name: "SECTION2 | 2.1.1-23 | Multi server services check for stop and purge if rule is enabled"
+- name: "SECTION2 | 2.1.1-2.1.23 | Multi server services check for stop and purge if rule is enabled"
   ansible.builtin.include_tasks: sub-task-services-clean.yml
   loop: "{{ cis_ubuntu2404_2_1_rule_set | flatten(levels=1) }}"
   loop_control:

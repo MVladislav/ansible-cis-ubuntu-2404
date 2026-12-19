@@ -56,6 +56,7 @@
     - pre
 
 # ------------------------------------------------------------------------------
+
 # systemctl show <SERVICE> | grep -E 'LoadState|ActiveState' | cut -d = -f 2 | tr -d '\n'
 # check, for disable and mask, with: <REGISTER>.stdout in ('loadedactive','loadedinactive')
 # check, for only disable, with    : <REGISTER>.stdout in ('loadedactive')

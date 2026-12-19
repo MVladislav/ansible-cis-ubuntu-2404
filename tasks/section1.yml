@@ -1351,6 +1351,7 @@
       register: cis_ubuntu2404_activate_user_banner_message
       changed_when: cis_ubuntu2404_activate_user_banner_message.rc == 0
       failed_when: false
+
 - name: "SECTION1 | 1.7.2 | Ensure GDM disable-user-list is configured"
   notify: Update dconf
   when:
@@ -1390,6 +1391,7 @@
       register: cis_ubuntu2404_disable_user_list
       changed_when: cis_ubuntu2404_disable_user_list.rc == 0
       failed_when: false
+
 - name: "SECTION1 | 1.7.3 | Ensure GDM screen lock is configured"
   notify: Update dconf
   when:
@@ -1445,6 +1447,7 @@
       register: cis_ubuntu2404_screensaver_lock_enabled
       changed_when: cis_ubuntu2404_screensaver_lock_enabled.rc == 0
       failed_when: false
+
 - name: "SECTION1 | 1.7.3 | Ensure GDM screen lock is configured"
   ansible.builtin.template:
     src: gdm/00-screensaver-locks.j2
@@ -1503,6 +1506,7 @@
       register: cis_ubuntu2404_disable_automount_open
       changed_when: cis_ubuntu2404_disable_automount_open.rc == 0
       failed_when: false
+
 - name: "SECTION1 | 1.7.4 | Ensure GDM automount is configured"
   ansible.builtin.template:
     src: gdm/00-media-automount-locks.j2
@@ -1553,6 +1557,7 @@
       register: cis_ubuntu2404_enable_autorun_never
       changed_when: cis_ubuntu2404_enable_autorun_never.rc == 0
       failed_when: false
+
 - name: "SECTION1 | 1.7.5 | Ensure GDM autorun-never is configured"
   ansible.builtin.template:
     src: gdm/00-media-autorun-locks.j2

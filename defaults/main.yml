@@ -738,8 +738,12 @@ cis_ubuntu2404_2_1_rule_set:
     service:
       - isc-dhcp-server.service
       - isc-dhcp-server6.service
+      - kea-dhcp-ddns-server.service
+      - kea-dhcp4-server.service
+      - kea-dhcp6-server.service
     apt:
       - isc-dhcp-server
+      - kea
     disable: "{{ cis_ubuntu2404_rule_2_1_5 }}"
     remove: "{{ cis_ubuntu2404_rule_2_1_5_remove }}"
   - title: SECTION2 | 2.1.6 | Ensure web server services are not in use
